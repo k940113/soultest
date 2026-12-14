@@ -196,7 +196,7 @@
             </h1>
             <span class="text-[11px] font-mono uppercase tracking-widest text-stone-400">SoulDeck</span>
           </div>
-          <p class="text-[11px] text-stone-500">匿名心靈測驗・即時觀測紀錄</p>
+          <p class="text-[11px] text-stone-500">匿名心靈測驗・雙人化學反應・即時觀測紀錄</p>
         </div>
       </button>
 
@@ -239,7 +239,7 @@
               在安靜的片刻裡，<br class="sm:hidden" />與自己的直覺對話
             </h2>
             <p class="text-sm sm:text-[15px] text-stone-600 leading-relaxed">
-              這裡收錄了雙人化學反應測試、塔羅抽牌、第一眼視覺聯想與多題情境心理測驗。所有體驗皆無需註冊帳號，完全以匿名方式進行；每一次作答都會即時匯入資料庫，讓你看見此刻所有參與者的選擇分佈與真實留言。
+              這裡收錄了雙人化學反應測試、塔羅抽牌、第一眼視覺聯想與多題情境心理測驗。所有體驗皆無需註冊帳號，完全以匿名方式進行；每一次作答都會即時匯入資料庫與試算表，讓你看見此刻所有參與者的選擇分佈與真實留言。
             </p>
           </div>
 
@@ -380,7 +380,7 @@
             </span>
           </div>
           <p class="text-xs text-stone-500 leading-relaxed">
-            所有參與者的匿名作答皆即時寫入 Firebase Realtime Database，下方統計比例會隨之動態更新。
+            所有參與者的匿名作答皆即時寫入 Firebase Realtime Database 與 Google 試算表，下方統計比例會隨之動態更新。
           </p>
           <div id="realtime-stats-container" class="space-y-4 pt-1 max-h-[540px] overflow-y-auto pr-1">
             <!-- 由 JS 動態渲染長條圖 -->
@@ -581,7 +581,7 @@
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
 
     // =========================================================================
-    // 1. Firebase 設定與 Realtime Database 初始化
+    // 1. Firebase 設定與 Google Apps Script 試算表串接初始化
     // =========================================================================
     const firebaseConfig = {
       apiKey: "AIzaSyDdAmuYu84cRhue3zCb6o6dBXvtcBrRuUQ",
@@ -593,7 +593,11 @@
       appId: "1:384401037947:web:0e823d74b0e3917b3920de"
     };
 
+    // 創作者專屬密碼（僅限你本人知曉，可自行修改）
     const CREATOR_PASSCODE = "soul2026";
+
+    // Google Apps Script 網頁應用程式網址（已填入最新部署網址）
+    const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyjIby0kGahsqg-gQHt5xmZNpzWRGKbRuERiA4Fw5tYBzl-cgYf72NLB1e-SNiHeD2B/exec";
 
     let app = null;
     let db = null;
@@ -608,20 +612,35 @@
       isFirebaseReady = false;
     }
 
-    function safeClearUrlParams() {
+    /**
+     * 將測驗結果、雙人化學反應、匿名留言與自訂題組非同步寫入 Google 試算表
+     * 使用 text/plain 傳送 JSON 字串，避免瀏覽器對 Apps Script 發出 OPTIONS 預檢導致 CORS 錯誤
+     */
+    async function syncToGoogleSheets(action, payload) {
+      if (!GAS_WEB_APP_URL || !GAS_WEB_APP_URL.startsWith("https://")) return;
       try {
-        if (window.location.origin && window.location.origin !== "null") {
-          const cleanUrl = window.location.origin + window.location.pathname;
-          window.history.replaceState({}, "", cleanUrl);
-        }
-      } catch {}
+        await fetch(GAS_WEB_APP_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+          },
+          body: JSON.stringify({ action, payload })
+        });
+      } catch (err) {
+        console.warn("寫入 Google 試算表失敗:", err);
+      }
     }
 
-    function getShareBaseUrl() {
-      if (window.location.origin && window.location.origin !== "null" && window.location.protocol.startsWith("http")) {
-        return window.location.origin + window.location.pathname;
+    /**
+     * 安全清除網址列參數（避免在本機 file:// 或沙盒 iframe 中報錯）
+     */
+    function safeClearUrlParams() {
+      try {
+        const cleanUrl = window.location.origin + window.location.pathname;
+        window.history.replaceState({}, "", cleanUrl);
+      } catch (err) {
+        // 忽略受限環境下的 history.replaceState 錯誤
       }
-      return "https://souldeck.app/";
     }
 
     // =========================================================================
@@ -902,6 +921,7 @@
       };
     }
 
+    // Unicode 安全的 Base64 編解碼（供雙人連結離線備援用）
     function encodePayloadBase64(obj) {
       const json = JSON.stringify(obj);
       const bytes = new TextEncoder().encode(json);
@@ -1033,7 +1053,7 @@
         nameA, nameB, reactionName, tagline, prophecy,
         chemistry, roast, coldWar, ratioA, ratioB,
         accentStart = "#FF5E3A", accentEnd = "#FF2A85",
-        siteUrl = (window.location.host && window.location.host !== "null") ? window.location.host : "souldeck.app"
+        siteUrl = window.location.host || "SoulDeck"
       } = data;
 
       // 1. 深邃夜空背景與動態光暈
@@ -1257,28 +1277,28 @@
         outcomes: [
           {
             key: "dreamer",
-            label: "築夢者 (Dreamer)",
+            label: "霧林築夢者 (Dreamer)",
             symbol: "I",
             color: "bg-slate-800",
             desc: "你的內心充滿想像力與詩意，總能在平凡日常裡發現隱藏的美感。你的溫柔與獨特視角，經常在不知不覺中安撫身邊的人。"
           },
           {
             key: "pioneer",
-            label: "開拓者 (Pioneer)",
+            label: "破曉開拓者 (Pioneer)",
             symbol: "II",
             color: "bg-amber-800",
             desc: "你天生帶有行動力與冒險精神，不畏懼未知的挑戰。只要點燃內心的熱情，你總能為自己與周遭開闢出嶄新的道路。"
           },
           {
             key: "healer",
-            label: "療癒師 (Healer)",
+            label: "靜水療癒師 (Healer)",
             symbol: "III",
             color: "bg-emerald-900",
             desc: "你擁有沉穩且細膩的感知力，善於傾聽與包容。記得在照顧別人情緒的同時，也要先為自己的心靈留一杯溫熱的茶。"
           },
           {
             key: "strategist",
-            label: "洞察家 (Strategist)",
+            label: "星盤洞察家 (Strategist)",
             symbol: "IV",
             color: "bg-stone-800",
             desc: "你冷靜、理性且具備遠見，擅長從混亂中理出清晰的脈絡。你的判斷力是身邊人的定心丸，偶爾也可以允許自己隨性漫遊。"
@@ -1291,22 +1311,24 @@
     // 5. 應用程式狀態管理
     // =========================================================================
     const state = {
-      customQuizzes: [],
-      stats: {},
-      comments: {},
-      activities: [],
+      customQuizzes: [],      // 來自 Firebase Realtime Database 的創作者自訂測驗
+      stats: {},              // 各測驗即時統計 { quizId: { totalPlays, outcomes: { key: count } } }
+      comments: {},           // 各測驗匿名評論 { quizId: { cid: { nickname, text, createdAt } } }
+      activities: [],         // 全站最新即時測驗動態
       currentCategory: "all",
       activeQuizId: null,
       isCreator: false,
+      // 一般遊戲進度
       tarotDrawn: false,
       quizStepIndex: 0,
       quizScores: {},
+      // 化學反應雙人測驗狀態
       chem: {
-        phase: "intro",
-        role: "A",
-        sessionId: null,
-        personA: null,
-        personB: null,
+        phase: "intro",       // intro | quiz | a_done | result
+        role: "A",            // A (發起者) | B (受邀者)
+        sessionId: null,      // Firebase session ID
+        personA: null,        // { name, scores: { D, E, C, O } }
+        personB: null,        // { name, scores: { D, E, C, O } }
         currentName: "",
         stepIndex: 0,
         rawScores: { D: 0, E: 0, C: 0, O: 0 },
@@ -1314,7 +1336,8 @@
         matchesUnsub: null,
         matches: [],
         lastResult: null,
-        lastCardDataUrl: ""
+        lastCardDataUrl: "",
+        savedSession: null
       }
     };
 
@@ -1327,7 +1350,7 @@
     }
 
     // =========================================================================
-    // 6. UI 輔助函式
+    // 6. UI 輔助函式（Toast 提示、自訂確認視窗、安全跳脫字元）
     // =========================================================================
     function showToast(message, type = "info") {
       const container = document.getElementById("toast-container");
@@ -1407,7 +1430,7 @@
 
     function getCategoryMeta(type) {
       if (type === "chemistry") {
-        return { label: "雙人化學反應", badgeClass: "bg-rose-50 text-rose-900 border-rose-200/90" };
+        return { label: "雙人測驗", badgeClass: "bg-rose-50 text-rose-900 border-rose-200/90" };
       }
       if (type === "tarot") {
         return { label: "塔羅牌占卜", badgeClass: "bg-amber-50 text-amber-900 border-amber-200/90" };
@@ -1415,7 +1438,7 @@
       if (type === "first_glance") {
         return { label: "第一眼直覺", badgeClass: "bg-stone-100 text-stone-800 border-stone-300/80" };
       }
-      return { label: "情境心靈測驗", badgeClass: "bg-emerald-50/80 text-emerald-900 border-emerald-200/90" };
+      return { label: "心靈測驗", badgeClass: "bg-emerald-50/80 text-emerald-900 border-emerald-200/90" };
     }
 
     // =========================================================================
@@ -1524,6 +1547,18 @@
       if (!state.stats[quiz.id]) state.stats[quiz.id] = { totalPlays: 0, outcomes: {} };
       if (!state.stats[quiz.id].outcomes) state.stats[quiz.id].outcomes = {};
 
+      const activityMsg = customActivityMsg || `匿名旅人在「${quiz.title}」獲得【${outcome.label}】`;
+
+      // 同步寫入 Google 試算表「測驗結果紀錄」工作表
+      syncToGoogleSheets("log_play", {
+        quizId: quiz.id,
+        quizTitle: quiz.title,
+        quizType: quiz.type,
+        outcomeKey: outcome.key,
+        outcomeLabel: outcome.label,
+        message: activityMsg
+      });
+
       if (!isFirebaseReady || !db) {
         state.stats[quiz.id].totalPlays = (state.stats[quiz.id].totalPlays || 0) + 1;
         state.stats[quiz.id].outcomes[outcome.key] = (state.stats[quiz.id].outcomes[outcome.key] || 0) + 1;
@@ -1541,17 +1576,17 @@
 
         const actRef = ref(db, "soul_deck/activity");
         await push(actRef, {
-          message: customActivityMsg || `匿名旅人在「${quiz.title}」獲得【${outcome.label}】`,
+          message: activityMsg,
           createdAt: Date.now()
         });
 
-        showToast("結果已即時寫入 Firebase Realtime Database！", "success");
+        showToast("結果已即時寫入資料庫與試算表！", "success");
       } catch (err) {
         console.error("寫入 RTDB 失敗:", err);
         state.stats[quiz.id].totalPlays = (state.stats[quiz.id].totalPlays || 0) + 1;
         state.stats[quiz.id].outcomes[outcome.key] = (state.stats[quiz.id].outcomes[outcome.key] || 0) + 1;
         renderRealtimeStats(quiz.id);
-        showToast("已於本機紀錄（請確認 Firebase RTDB 寫入規則是否開放）", "warn");
+        showToast("已於本機紀錄並嘗試同步試算表", "warn");
       }
     }
 
@@ -1562,6 +1597,14 @@
         text: text.trim(),
         createdAt: Date.now()
       };
+
+      // 同步寫入 Google 試算表「匿名評論紀錄」工作表
+      syncToGoogleSheets("log_comment", {
+        quizId,
+        quizTitle: getQuizById(quizId)?.title || quizId,
+        nickname: finalNick,
+        text: payload.text
+      });
 
       if (!isFirebaseReady || !db) {
         if (!state.comments[quizId]) state.comments[quizId] = {};
@@ -1706,7 +1749,8 @@
           matchesUnsub: null,
           matches: [],
           lastResult: null,
-          lastCardDataUrl: ""
+          lastCardDataUrl: "",
+          savedSession: null
         };
       }
     }
@@ -1784,7 +1828,7 @@
     function renderChemistryEngine(quiz, stage) {
       const chem = state.chem;
 
-      // 階段 1：起始輸入暱稱
+      // 階段 1：起始輸入暱稱（區分 A 發起者 / B 受邀者）
       if (chem.phase === "intro") {
         const isB = chem.role === "B" && chem.personA;
         const saved = !isB ? chem.savedSession : null;
@@ -2150,7 +2194,7 @@
       chem.matches = [];
 
       const b64 = encodePayloadBase64({ n: personA.name, s: personA.scores });
-      const baseUrl = getShareBaseUrl();
+      const baseUrl = window.location.origin + window.location.pathname;
       let sessionId = null;
 
       if (isFirebaseReady && db) {
@@ -2212,6 +2256,7 @@
       const result = computeChemistryMatch(chem.personA, chem.personB);
       chem.lastResult = result;
 
+      // 繪製 9:16 限動分享卡
       chem.lastCardDataUrl = await renderChemistryCardToDataUrl({
         nameA: chem.personA.name,
         nameB: chem.personB.name,
@@ -2227,6 +2272,7 @@
         accentEnd: result.outcome.accentEnd
       });
 
+      // 寫入 A 端的排行榜（若有 sessionId）
       if (isFirebaseReady && db && chem.sessionId) {
         try {
           await push(ref(db, `soul_deck/chemistry_sessions/${chem.sessionId}/matches`), {
@@ -2243,6 +2289,21 @@
         }
       }
 
+      // 同步寫入 Google 試算表「雙人化學反應」工作表
+      syncToGoogleSheets("log_chemistry", {
+        sessionId: chem.sessionId || "",
+        nameA: chem.personA.name,
+        nameB: chem.personB.name,
+        reactionName: result.outcome.label,
+        chemistry: result.metrics.chemistry,
+        roast: result.metrics.roast,
+        coldWar: result.metrics.coldWar,
+        ratioA: result.metrics.ratioA,
+        ratioB: result.metrics.ratioB,
+        prophecy: result.prophecy
+      });
+
+      // 寫入全站即時統計與動態
       await recordQuizResult(
         quiz,
         result.outcome,
@@ -2358,7 +2419,7 @@
       });
     }
 
-    // --- 引擎 C：心靈測驗 ---
+    // --- 引擎 C：心靈測驗（多步驟情境題 & 創作者自訂單題測驗） ---
     function renderQuizEngine(quiz, stage) {
       if (quiz.steps && quiz.steps.length > 0) {
         const step = quiz.steps[state.quizStepIndex];
@@ -2662,6 +2723,16 @@
 
       const newQuiz = { title, type, intro, question, outcomes, createdAt: Date.now() };
 
+      // 同步寫入 Google 試算表「自訂測驗列表」工作表
+      syncToGoogleSheets("log_quiz", {
+        title,
+        type,
+        intro,
+        question,
+        outcomesCount: outcomes.length,
+        outcomesText: outcomes.map(o => o.label).join(" / ")
+      });
+
       try {
         if (isFirebaseReady && db) {
           await push(ref(db, "soul_deck/quizzes"), newQuiz);
@@ -2768,6 +2839,7 @@
 
       let personA = null;
 
+      // 優先從 Firebase 讀取 A 端資料（支援寫入排行榜）
       if (chemSessionId && isFirebaseReady && db) {
         try {
           const snap = await get(ref(db, `soul_deck/chemistry_sessions/${chemSessionId}/personA`));
@@ -2779,6 +2851,7 @@
         }
       }
 
+      // 若 Firebase 無資料或離線，使用 Base64 備援參數
       if (!personA && b64Payload) {
         const decoded = decodePayloadBase64(b64Payload);
         if (decoded?.n && decoded?.s) {
@@ -2818,7 +2891,7 @@
       }
     });
 
-    // 啟動初始渲染與 Firebase Realtime Database 監聽
+    // 啟動初始渲染、Firebase 即時監聽與雙人邀請檢查
     updateGlobalStatsUI();
     renderGallery();
     initRealtimeListeners();
