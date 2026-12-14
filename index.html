@@ -1,0 +1,2828 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>心靈秘境 SoulDeck｜HTML5 心靈測驗與即時共鳴平台</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Noto Serif TC, Noto Sans TC & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700;900&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+            serif: ['"Noto Serif TC"', 'Georgia', 'serif'],
+          },
+          colors: {
+            paper: {
+              50: '#FAF8F5',
+              100: '#F4F0EA',
+              200: '#E7E1D8',
+              300: '#D6CEC2',
+            },
+            ink: {
+              900: '#1C1917',
+              700: '#44403C',
+              500: '#78716C',
+              400: '#A8A29E',
+            },
+            terracotta: {
+              600: '#9A3412',
+              500: '#B45309',
+              100: '#FEF3C7',
+              50: '#FFFBEB',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* 暖白棉紙質感底色與細微紙張紋理 */
+    body {
+      background-color: #FAF8F5;
+      background-image: radial-gradient(#E5DFD5 0.65px, transparent 0.65px);
+      background-size: 22px 22px;
+      min-height: 100vh;
+      color: #1C1917;
+      overflow-x: hidden;
+    }
+
+    /* 獨立刊物細線卡片 */
+    .editorial-panel {
+      background: #FFFFFF;
+      border: 1px solid #E6E0D6;
+      box-shadow: 0 2px 12px rgba(28, 25, 23, 0.03);
+    }
+
+    .editorial-card {
+      background: #FFFFFF;
+      border: 1px solid #E6E0D6;
+      box-shadow: 0 1px 4px rgba(28, 25, 23, 0.02);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.25s ease,
+                  box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .editorial-card:hover {
+      transform: translateY(-3px);
+      border-color: #A8A29E;
+      box-shadow: 0 10px 24px -10px rgba(28, 25, 23, 0.1);
+    }
+
+    /* 塔羅牌 3D 翻轉與克制懸浮 */
+    .tarot-scene {
+      perspective: 1100px;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .tarot-scene:hover {
+      transform: translateY(-6px);
+    }
+
+    .tarot-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+
+    .tarot-card-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .tarot-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    .tarot-face-front {
+      transform: rotateY(180deg);
+    }
+
+    /* 統計進度條平滑動畫 */
+    .bar-fill {
+      transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* 淡入上滑動畫 */
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-fade-in {
+      animation: fadeInUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 卡片交錯進場動畫 */
+    .stagger-card {
+      opacity: 0;
+      animation: fadeInUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 結果揭曉柔和進場 */
+    @keyframes revealResult {
+      from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .animate-reveal {
+      animation: revealResult 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Modal 柔和彈出 */
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.97) translateY(6px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .animate-modal-pop {
+      animation: modalPop 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 隱藏水平捲軸 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-stone-200 selection:text-stone-900">
+
+  <!-- 頂部導覽列 -->
+  <header class="sticky top-0 z-40 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-stone-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- 品牌 Logo -->
+      <button id="btn-home-logo" class="flex items-center gap-3 text-left group focus:outline-none">
+        <div class="w-9 h-9 rounded-lg bg-stone-900 text-[#FAF8F5] flex items-center justify-center group-hover:bg-amber-800 transition-colors duration-200">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+            <circle cx="12" cy="12" r="8.5" />
+            <path stroke-linecap="round" d="M12 3.5v2.5M12 18v2.5M3.5 12H6M18 12h2.5" />
+            <polygon points="12,8 14.5,12 12,16 9.5,12" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-baseline gap-2">
+            <h1 class="font-serif text-lg font-bold tracking-wide text-stone-900 group-hover:text-amber-900 transition-colors">
+              心靈秘境
+            </h1>
+            <span class="text-[11px] font-mono uppercase tracking-widest text-stone-400">SoulDeck</span>
+          </div>
+          <p class="text-[11px] text-stone-500">匿名心靈測驗・即時觀測紀錄</p>
+        </div>
+      </button>
+
+      <!-- 右側狀態與創作者入口 -->
+      <div class="flex items-center flex-wrap gap-2.5">
+        <!-- Firebase Realtime Database 即時連線狀態 -->
+        <div id="rtdb-status-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium bg-white border border-stone-200 text-stone-600">
+          <span id="rtdb-status-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span id="rtdb-status-text">連線中...</span>
+        </div>
+
+        <!-- 創作者專屬登入 / 後台按鈕 -->
+        <button id="btn-creator-open" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-medium bg-stone-900 hover:bg-stone-800 text-[#FAF8F5] active:scale-[0.98] transition">
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+          </svg>
+          <span id="creator-btn-label">創作者登入</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主要內容區 -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-7 sm:py-10">
+
+    <!-- ===================================================================== -->
+    <!-- 視圖 1：大廳首頁 (Gallery View) -->
+    <!-- ===================================================================== -->
+    <section id="view-gallery" class="space-y-8 animate-fade-in">
+      <!-- 刊物式導言與 Realtime Database 即時觀測站 -->
+      <div class="editorial-panel rounded-2xl p-6 sm:p-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div class="lg:col-span-7 space-y-4">
+            <div class="inline-flex items-center gap-2 text-xs font-medium text-amber-800 bg-amber-50/80 border border-amber-200/80 px-2.5 py-1 rounded">
+              <span>ISSUE 01</span>
+              <span class="text-amber-300">/</span>
+              <span>匿名心理觀察與直覺遊戲</span>
+            </div>
+            <h2 class="font-serif text-2xl sm:text-3xl font-bold leading-snug text-stone-900">
+              在安靜的片刻裡，<br class="sm:hidden" />與自己的直覺對話
+            </h2>
+            <p class="text-sm sm:text-[15px] text-stone-600 leading-relaxed">
+              這裡收錄了雙人化學反應測試、塔羅抽牌、第一眼視覺聯想與多題情境心理測驗。所有體驗皆無需註冊帳號，完全以匿名方式進行；每一次作答都會即時匯入資料庫，讓你看見此刻所有參與者的選擇分佈與真實留言。
+            </p>
+          </div>
+
+          <!-- Realtime Database 即時觀測站 -->
+          <div class="lg:col-span-5 bg-[#FAF8F5] rounded-xl p-4 sm:p-5 space-y-4 border border-stone-200">
+            <div class="flex items-center justify-between border-b border-stone-200 pb-2.5">
+              <span class="text-xs font-semibold text-stone-700 tracking-wide">即時數據觀測站</span>
+              <span class="inline-flex items-center gap-1.5 text-[11px] text-emerald-800 font-medium">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span> 同步運作中
+              </span>
+            </div>
+
+            <div class="grid grid-cols-3 divide-x divide-stone-200 text-center py-1">
+              <div class="px-2">
+                <div id="stat-global-quizzes" class="font-serif text-xl sm:text-2xl font-bold text-stone-900">0</div>
+                <div class="text-[11px] text-stone-500 mt-0.5">收錄題組</div>
+              </div>
+              <div class="px-2">
+                <div id="stat-global-plays" class="font-serif text-xl sm:text-2xl font-bold text-amber-800">0</div>
+                <div class="text-[11px] text-stone-500 mt-0.5">累積人次</div>
+              </div>
+              <div class="px-2">
+                <div id="stat-global-comments" class="font-serif text-xl sm:text-2xl font-bold text-stone-900">0</div>
+                <div class="text-[11px] text-stone-500 mt-0.5">匿名留言</div>
+              </div>
+            </div>
+
+            <!-- 即時動態列表（最近 3 筆） -->
+            <div class="bg-white rounded-lg p-3 border border-stone-200/80 space-y-1.5">
+              <div class="text-[11px] font-medium text-stone-500 flex items-center justify-between">
+                <span>近期匿名作答紀錄</span>
+                <span class="font-mono text-[10px] text-stone-400">RTDB FEED</span>
+              </div>
+              <div id="live-activity-list" class="space-y-1 text-xs text-stone-600 max-h-20 overflow-y-auto no-scrollbar">
+                <div class="text-stone-400">正在讀取即時動態...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 分類篩選列 -->
+      <div class="flex items-center justify-between flex-wrap gap-3 border-b border-stone-200 pb-4">
+        <div id="category-filters" class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+          <button data-cat="all" class="cat-btn px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-medium bg-stone-900 text-[#FAF8F5] transition shrink-0">
+            全部題組
+          </button>
+          <button data-cat="chemistry" class="cat-btn px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-medium bg-white hover:bg-stone-100 text-stone-600 border border-stone-200 transition shrink-0">
+            雙人測驗
+          </button>
+          <button data-cat="tarot" class="cat-btn px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-medium bg-white hover:bg-stone-100 text-stone-600 border border-stone-200 transition shrink-0">
+            塔羅牌占卜
+          </button>
+          <button data-cat="first_glance" class="cat-btn px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-medium bg-white hover:bg-stone-100 text-stone-600 border border-stone-200 transition shrink-0">
+            第一眼直覺
+          </button>
+          <button data-cat="quiz" class="cat-btn px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-medium bg-white hover:bg-stone-100 text-stone-600 border border-stone-200 transition shrink-0">
+            心靈測驗
+          </button>
+        </div>
+        <div class="text-xs text-stone-500">
+          共 <span id="quiz-count-label" class="text-stone-900 font-semibold">0</span> 項體驗
+        </div>
+      </div>
+
+      <!-- 測驗卡片網格 -->
+      <div id="quiz-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- 由 JS 動態渲染 -->
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 視圖 2：測驗互動、即時統計與匿名評論頁 (Detail View) -->
+    <!-- ===================================================================== -->
+    <section id="view-detail" class="hidden space-y-6 animate-fade-in">
+      <!-- 返回列 -->
+      <div class="flex items-center justify-between gap-3">
+        <button id="btn-back-gallery" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-stone-100 border border-stone-200 text-xs sm:text-sm font-medium text-stone-700 transition">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          返回列表
+        </button>
+        <div id="detail-badge-wrap" class="flex items-center gap-2"></div>
+      </div>
+
+      <!-- 測驗簡介卡片 -->
+      <div class="editorial-panel rounded-2xl p-6 sm:p-7">
+        <div class="flex flex-wrap items-start justify-between gap-5">
+          <div class="space-y-2 max-w-3xl">
+            <div class="text-xs font-medium text-stone-400 tracking-wider uppercase">題組簡介</div>
+            <h2 id="detail-title" class="font-serif text-2xl sm:text-3xl font-bold text-stone-900"></h2>
+            <p id="detail-intro" class="text-sm sm:text-[15px] text-stone-600 leading-relaxed"></p>
+          </div>
+          <div class="flex items-center gap-4 text-xs text-stone-600 bg-[#FAF8F5] px-4 py-3 rounded-xl border border-stone-200 shrink-0">
+            <div class="text-center">
+              <div class="text-stone-500">匿名參與</div>
+              <div id="detail-play-count" class="font-serif text-lg font-bold text-stone-900 mt-0.5">0 人</div>
+            </div>
+            <div class="w-px h-8 bg-stone-200"></div>
+            <div class="text-center">
+              <div class="text-stone-500">匿名評論</div>
+              <div id="detail-comment-count" class="font-serif text-lg font-bold text-amber-800 mt-0.5">0 則</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 雙欄：左側互動遊戲舞台 + 右側 Realtime Database 即時統計結果 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- 左欄：互動遊戲區 -->
+        <div class="lg:col-span-7 editorial-panel rounded-2xl p-6 sm:p-7 space-y-5">
+          <div class="flex items-center justify-between border-b border-stone-200 pb-3.5">
+            <h3 class="font-serif text-base sm:text-lg font-bold text-stone-900 flex items-center gap-2">
+              <span id="stage-icon" class="text-amber-800"></span>
+              <span id="stage-heading">開始匿名互動</span>
+            </h3>
+            <button id="btn-reset-play" class="text-xs px-3 py-1.5 rounded-md bg-[#FAF8F5] hover:bg-stone-100 border border-stone-200 text-stone-600 font-medium transition">
+              重新開始
+            </button>
+          </div>
+
+          <div id="interactive-stage" class="min-h-[340px] flex flex-col justify-center">
+            <!-- 由 JS 依據測驗類型渲染 -->
+          </div>
+        </div>
+
+        <!-- 右欄：Realtime Database 即時統計狀態 -->
+        <div class="lg:col-span-5 editorial-panel rounded-2xl p-6 sm:p-7 space-y-4">
+          <div class="flex items-center justify-between border-b border-stone-200 pb-3.5">
+            <h3 class="font-serif text-base sm:text-lg font-bold text-stone-900">
+              即時結果分佈
+            </h3>
+            <span class="inline-flex items-center gap-1.5 text-[11px] px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-medium border border-emerald-200/80">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+              即時同步
+            </span>
+          </div>
+          <p class="text-xs text-stone-500 leading-relaxed">
+            所有參與者的匿名作答皆即時寫入 Firebase Realtime Database，下方統計比例會隨之動態更新。
+          </p>
+          <div id="realtime-stats-container" class="space-y-4 pt-1 max-h-[540px] overflow-y-auto pr-1">
+            <!-- 由 JS 動態渲染長條圖 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 匿名評論區 -->
+      <div class="editorial-panel rounded-2xl p-6 sm:p-7 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 pb-3.5">
+          <h3 class="font-serif text-lg font-bold text-stone-900">
+            匿名評論與筆記
+          </h3>
+          <span class="text-xs text-stone-500">無須登入帳號，自由留下你的想法與回饋</span>
+        </div>
+
+        <!-- 匿名留言表單 -->
+        <form id="comment-form" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input id="comment-nickname" type="text" maxlength="20" placeholder="匿名代號（留空自動產生）"
+              class="w-full px-3.5 py-2.5 rounded-lg bg-[#FAF8F5] border border-stone-200 text-sm text-stone-800 placeholder-stone-400 focus:outline-none focus:bg-white focus:border-stone-500 transition" />
+            <div class="sm:col-span-2 flex gap-2">
+              <input id="comment-text" type="text" maxlength="200" required placeholder="寫下你的測驗感受或給其他人的話..."
+                class="flex-1 px-3.5 py-2.5 rounded-lg bg-[#FAF8F5] border border-stone-200 text-sm text-stone-800 placeholder-stone-400 focus:outline-none focus:bg-white focus:border-stone-500 transition" />
+              <button type="submit" class="px-5 py-2.5 rounded-lg bg-stone-900 hover:bg-stone-800 text-sm font-medium text-[#FAF8F5] active:scale-[0.98] transition shrink-0">
+                發布留言
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <!-- 匿名評論列表 -->
+        <div id="comments-list" class="space-y-3 max-h-96 overflow-y-auto pr-1">
+          <!-- 由 JS 動態渲染 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 視圖 3：創作者專屬工作台 (Creator Studio View) -->
+    <!-- ===================================================================== -->
+    <section id="view-creator" class="hidden space-y-6 animate-fade-in">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 pb-4">
+        <div>
+          <h2 class="font-serif text-2xl font-bold text-stone-900">
+            創作者工作台
+          </h2>
+          <p class="text-xs sm:text-sm text-stone-500 mt-0.5">
+            僅限創作者本人登入。可在此建立新測驗、檢視即時統計或管理留言。
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-creator-back" class="px-3.5 py-2 rounded-lg bg-white hover:bg-stone-100 border border-stone-200 text-xs sm:text-sm font-medium text-stone-700 transition">
+            返回首頁
+          </button>
+          <button id="btn-creator-logout" class="px-3.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs sm:text-sm font-medium text-rose-700 transition">
+            登出帳號
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- 左側：建立並發布新測驗 -->
+        <div class="lg:col-span-7 editorial-panel rounded-2xl p-6 sm:p-7 space-y-5">
+          <h3 class="font-serif text-lg font-bold text-stone-900 border-b border-stone-200 pb-3">建立並發布新測驗</h3>
+
+          <form id="creator-quiz-form" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-stone-700 mb-1.5">測驗標題 *</label>
+                <input id="cq-title" type="text" required maxlength="40" placeholder="例如：午夜森林的直覺選擇"
+                  class="w-full px-3.5 py-2.5 rounded-lg bg-[#FAF8F5] border border-stone-200 text-sm text-stone-800 focus:outline-none focus:bg-white focus:border-stone-500 transition" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-stone-700 mb-1.5">測驗類型 *</label>
+                <select id="cq-type" class="w-full px-3.5 py-2.5 rounded-lg bg-[#FAF8F5] border border-stone-200 text-sm text-stone-800 focus:outline-none focus:bg-white focus:border-stone-500 transition">
+                  <option value="quiz">情境心靈測驗（直覺選題）</option>
+                  <option value="first_glance">第一眼看到什麼（視覺聯想）</option>
+                  <option value="tarot">塔羅牌占卜（翻牌抽卡）</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-stone-700 mb-1.5">測驗簡介 *</label>
+              <textarea id="cq-intro" rows="2" required maxlength="220" placeholder="說明這個心靈測驗的主題背景與探索方向..."
+                class="w-full px-3.5 py-2.5 rounded-lg bg-[#FAF8F5] border border-stone-200 text-sm text-stone-800 focus:outline-none focus:bg-white focus:border-stone-500 transition"></textarea>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-stone-700 mb-1.5">引導問題 / 占卜提示 *</label>
+              <input id="cq-question" type="text" required maxlength="120" placeholder="例如：深呼吸三秒鐘，憑直覺選出最吸引你的意象："
+                class="w-full px-3.5 py-2.5 rounded-lg bg-[#FAF8F5] border border-stone-200 text-sm text-stone-800 focus:outline-none focus:bg-white focus:border-stone-500 transition" />
+            </div>
+
+            <!-- 結果選項設定（2~4 組） -->
+            <div class="space-y-3 pt-1">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-medium text-stone-700">結果選項與解析文案（至少 2 組，最多 4 組）</label>
+              </div>
+
+              <div class="space-y-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 p-3 rounded-lg bg-[#FAF8F5] border border-stone-200">
+                  <input type="text" class="cq-opt-label px-3 py-2 rounded bg-white border border-stone-200 text-xs text-stone-800 focus:outline-none focus:border-stone-500" placeholder="選項 1 名稱 *" required value="星光羅盤" />
+                  <input type="text" class="cq-opt-desc sm:col-span-2 px-3 py-2 rounded bg-white border border-stone-200 text-xs text-stone-800 focus:outline-none focus:border-stone-500" placeholder="選項 1 解析內容 *" required value="你內心正渴望開啟新旅程，相信自己的直覺，它正帶你走向意想不到的機遇。" />
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 p-3 rounded-lg bg-[#FAF8F5] border border-stone-200">
+                  <input type="text" class="cq-opt-label px-3 py-2 rounded bg-white border border-stone-200 text-xs text-stone-800 focus:outline-none focus:border-stone-500" placeholder="選項 2 名稱 *" required value="靜謐湖面" />
+                  <input type="text" class="cq-opt-desc sm:col-span-2 px-3 py-2 rounded bg-white border border-stone-200 text-xs text-stone-800 focus:outline-none focus:border-stone-500" placeholder="選項 2 解析內容 *" required value="近期你的思緒較多，內在需要一場溫柔的留白與沉澱，獨處會為你帶來清晰的答案。" />
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 p-3 rounded-lg bg-[#FAF8F5] border border-stone-200">
+                  <input type="text" class="cq-opt-label px-3 py-2 rounded bg-white border border-stone-200 text-xs text-stone-800 focus:outline-none focus:border-stone-500" placeholder="選項 3 名稱（選填）" value="微光營火" />
+                  <input type="text" class="cq-opt-desc sm:col-span-2 px-3 py-2 rounded bg-white border border-stone-200 text-xs text-stone-800 focus:outline-none focus:border-stone-500" placeholder="選項 3 解析內容（選填）" value="你累積已久的熱情正準備綻放，勇敢把心中的想法付諸實踐，身邊會有貴人響應。" />
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 p-3 rounded-lg bg-[#FAF8F5] border border-stone-200">
+                  <input type="text" class="cq-opt-label px-3 py-2 rounded bg-white border border-stone-200 text-xs text-stone-800 focus:outline-none focus:border-stone-500" placeholder="選項 4 名稱（選填）" />
+                  <input type="text" class="cq-opt-desc sm:col-span-2 px-3 py-2 rounded bg-white border border-stone-200 text-xs text-stone-800 focus:outline-none focus:border-stone-500" placeholder="選項 4 解析內容（選填）" />
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-3 rounded-lg bg-stone-900 hover:bg-stone-800 text-sm font-medium text-[#FAF8F5] active:scale-[0.99] transition">
+              發布至即時資料庫
+            </button>
+          </form>
+        </div>
+
+        <!-- 右側：已發布測驗與即時數據管理 -->
+        <div class="lg:col-span-5 editorial-panel rounded-2xl p-6 sm:p-7 space-y-4">
+          <h3 class="font-serif text-lg font-bold text-stone-900 border-b border-stone-200 pb-3">測驗管理與數據</h3>
+          <p class="text-xs text-stone-500 leading-relaxed">
+            可檢視各測驗的即時參與人次、歸零統計數據或移除自訂測驗。登入創作者身分後，進入測驗內頁亦可管理匿名留言。
+          </p>
+          <div id="creator-manage-list" class="space-y-3 max-h-[540px] overflow-y-auto pr-1">
+            <!-- 由 JS 動態渲染 -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 創作者專屬登入 Modal -->
+  <div id="modal-creator-login" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/40 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-5 border border-stone-200 shadow-xl animate-modal-pop">
+      <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+        <h3 class="font-serif text-lg font-bold text-stone-900">
+          創作者身分驗證
+        </h3>
+        <button id="btn-close-login-modal" class="text-stone-400 hover:text-stone-700 p-1 transition">✕</button>
+      </div>
+      <p class="text-xs text-stone-600 leading-relaxed">
+        此入口僅供創作者本人登入以新增測驗與管理資料。一般訪客無需登入，可直接關閉視窗並匿名參與所有測驗與評論。
+      </p>
+      <form id="creator-login-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-stone-700 mb-1.5">創作者密碼 (Creator Passcode)</label>
+          <input id="creator-passcode-input" type="password" required placeholder="請輸入創作者專屬密碼"
+            class="w-full px-3.5 py-2.5 rounded-lg bg-[#FAF8F5] border border-stone-200 text-sm text-stone-800 focus:outline-none focus:bg-white focus:border-stone-500 transition" />
+          <p class="text-[11px] text-stone-500 mt-1.5">
+            預設密碼：<code class="px-1.5 py-0.5 rounded bg-stone-100 text-stone-800 font-semibold border border-stone-200">soul2026</code>（可直接在程式碼中修改 <code>CREATOR_PASSCODE</code>）
+          </p>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-lg bg-stone-900 hover:bg-stone-800 text-sm font-medium text-[#FAF8F5] active:scale-[0.99] transition">
+          驗證並進入工作台
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 自訂確認視窗 Modal（取代原生 confirm()） -->
+  <div id="modal-confirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/40 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-xl max-w-sm w-full p-6 space-y-4 border border-stone-200 shadow-xl animate-modal-pop">
+      <h4 id="confirm-title" class="font-serif text-base font-bold text-stone-900">確認操作</h4>
+      <p id="confirm-message" class="text-sm text-stone-600 leading-relaxed"></p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button id="btn-confirm-cancel" class="px-4 py-2 rounded-lg bg-stone-100 hover:bg-stone-200 text-xs font-medium text-stone-700 transition">取消</button>
+        <button id="btn-confirm-ok" class="px-4 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-xs font-medium text-white transition">確定執行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 訊息提示容器（取代原生 alert()） -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- 主要應用程式邏輯 (Firebase Realtime Database v11.6.1 ES Module) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getDatabase,
+      ref,
+      onValue,
+      push,
+      set,
+      get,
+      remove,
+      runTransaction
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+    // =========================================================================
+    // 1. Firebase 設定與 Realtime Database 初始化
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyDdAmuYu84cRhue3zCb6o6dBXvtcBrRuUQ",
+      authDomain: "exam-c4795.firebaseapp.com",
+      databaseURL: "https://exam-c4795-default-rtdb.firebaseio.com/",
+      projectId: "exam-c4795",
+      storageBucket: "exam-c4795.firebasestorage.app",
+      messagingSenderId: "384401037947",
+      appId: "1:384401037947:web:0e823d74b0e3917b3920de"
+    };
+
+    const CREATOR_PASSCODE = "soul2026";
+
+    let app = null;
+    let db = null;
+    let isFirebaseReady = false;
+
+    try {
+      app = initializeApp(firebaseConfig);
+      db = getDatabase(app);
+      isFirebaseReady = true;
+    } catch (err) {
+      console.error("Firebase 初始化錯誤:", err);
+      isFirebaseReady = false;
+    }
+
+    function safeClearUrlParams() {
+      try {
+        if (window.location.origin && window.location.origin !== "null") {
+          const cleanUrl = window.location.origin + window.location.pathname;
+          window.history.replaceState({}, "", cleanUrl);
+        }
+      } catch {}
+    }
+
+    function getShareBaseUrl() {
+      if (window.location.origin && window.location.origin !== "null" && window.location.protocol.startsWith("http")) {
+        return window.location.origin + window.location.pathname;
+      }
+      return "https://souldeck.app/";
+    }
+
+    // =========================================================================
+    // 2. 《好友／曖昧對象化學反應測試》題庫、12 種結果與配對演算法
+    // =========================================================================
+    const CHEMISTRY_QUESTIONS = [
+      {
+        q: "1 / 8：對方已讀你的訊息超過 3 小時沒回，你內心的第一反應是？",
+        options: [
+          { label: "A", text: "開始回滑對話紀錄，懷疑剛剛是不是說錯話惹他不開心", deltas: { C: 2, O: 1 } },
+          { label: "B", text: "直接再傳一個廢梗圖或貼圖轟炸他，叫他出來面對", deltas: { C: 2, O: -1 } },
+          { label: "C", text: "故意記下時間，等他回之後我也已讀他 3 小時", deltas: { C: -2, O: 1 } },
+          { label: "D", text: "他應該在忙吧，完全沒差，繼續滑我的手機", deltas: { C: -2, O: -1 } }
+        ]
+      },
+      {
+        q: "2 / 8：週末臨時約出門，但兩個人都還沒決定吃什麼，你通常是？",
+        options: [
+          { label: "A", text: "直接丟 3 家口袋名單叫對方選，選不出來我就直接訂位", deltas: { D: 2, E: 1 } },
+          { label: "B", text: "嘴上說「都可以」，但心裡早就有想吃的，會默默引導對方選那家", deltas: { D: 2, E: -1 } },
+          { label: "C", text: "直接坦白「我今天懶得動腦，你決定就好，我什麼都吃」", deltas: { D: -2, E: 1 } },
+          { label: "D", text: "先問對方想吃什麼，就算不合胃口也會笑笑說好", deltas: { D: -2, E: -1 } }
+        ]
+      },
+      {
+        q: "3 / 8：滑到對方發了一篇很 emo、看不出在講誰的深夜限動，你會？",
+        options: [
+          { label: "A", text: "立刻私訊關心：「怎麼了？發生什麼事？」", deltas: { E: 2, C: 1 } },
+          { label: "B", text: "先按個愛心或表情符號，隔天見面或聊到時再直接問", deltas: { E: 2, C: -1 } },
+          { label: "C", text: "跑去發一篇呼應的限動或歌單，等他自己發現來密我", deltas: { E: -2, C: 1 } },
+          { label: "D", text: "默默看完滑掉，覺得他想說的時候自然會說", deltas: { E: -2, C: -1 } }
+        ]
+      },
+      {
+        q: "4 / 8：兩人約好出門，結果對方臨時遲到 20 分鐘，你的真實反應是？",
+        options: [
+          { label: "A", text: "表面笑笑說沒關係，但心裡默默扣分，並開始重排後面行程", deltas: { D: 2, O: 1 } },
+          { label: "B", text: "趁這 20 分鐘自己先去逛附近或點好餐，完全不浪費時間", deltas: { D: 2, O: -1 } },
+          { label: "C", text: "覺得有點委屈，胡思亂想他是不是根本不想出門", deltas: { D: -2, O: 1 } },
+          { label: "D", text: "剛好可以滑手機放空，甚至覺得晚點見面壓力比較小", deltas: { D: -2, O: -1 } }
+        ]
+      },
+      {
+        q: "5 / 8：難得週末整天都沒事，你最理想跟這個人相處的模式是？",
+        options: [
+          { label: "A", text: "我來排一個充實的一日遊，從早玩到晚黏在一起", deltas: { C: 2, D: 1 } },
+          { label: "B", text: "只要能待在一起就好，去哪裡、幹嘛都聽他的", deltas: { C: 2, D: -1 } },
+          { label: "C", text: "各自在家做自己的事，晚上我再決定要不要約個宵夜", deltas: { C: -2, D: 1 } },
+          { label: "D", text: "各過各的互不打擾，偶爾傳個好笑的 Reels 就算互動過了", deltas: { C: -2, D: -1 } }
+        ]
+      },
+      {
+        q: "6 / 8：對方突然傳訊息說「我有件事想跟你說」，接著消失 10 分鐘，你會？",
+        options: [
+          { label: "A", text: "腦中閃過 80 種最壞劇本，忍不住直接追問：「到底什麼事快說！」", deltas: { O: 2, E: 1 } },
+          { label: "B", text: "心跳加速、狂盯螢幕「輸入中⋯」，但死撐著不催他", deltas: { O: 2, E: -1 } },
+          { label: "C", text: "覺得他很愛賣關子，直接回他一個「？」或「講重點」", deltas: { O: -2, E: 1 } },
+          { label: "D", text: "毫無波瀾，把手機放下做別的事，等他打完再說", deltas: { O: -2, E: -1 } }
+        ]
+      },
+      {
+        q: "7 / 8：對方在聊天時不小心踩到你的地雷（例如開了不好笑的玩笑），你會？",
+        options: [
+          { label: "A", text: "當場直接講明「這個不好笑」，並把話題主導權拉回來", deltas: { E: 2, D: 1 } },
+          { label: "B", text: "直接表達不開心，然後等對方來哄或解釋", deltas: { E: 2, D: -1 } },
+          { label: "C", text: "假裝沒事帶過，但之後會默默拉開距離、冷處理一陣子", deltas: { E: -2, D: 1 } },
+          { label: "D", text: "乾笑兩聲自己吞下去，怕氣氛尷尬所以什麼都不說", deltas: { E: -2, D: -1 } }
+        ]
+      },
+      {
+        q: "8 / 8：聚會上發現對方跟某個異性／新朋友聊得超開心，有點冷落你，你會？",
+        options: [
+          { label: "A", text: "內心警鈴大響，找機會走過去插話刷存在感", deltas: { O: 2, C: 1 } },
+          { label: "B", text: "內心開始演苦情戲，自己默默躲到角落滑手機裝忙", deltas: { O: 2, C: -1 } },
+          { label: "C", text: "沒想太多，覺得好玩就自己湊過去一起加入聊天", deltas: { O: -2, C: 1 } },
+          { label: "D", text: "太好了終於不用社交，趁機專心吃東西或跟別人聊", deltas: { O: -2, C: -1 } }
+        ]
+      }
+    ];
+
+    const CHEMISTRY_OUTCOMES = [
+      {
+        key: "high_pressure",
+        label: "高壓反應釜",
+        symbol: "Fe",
+        color: "bg-rose-700",
+        accentStart: "#FF5E3A",
+        accentEnd: "#FF2A85",
+        tagline: "嘴上互嗆沒在客氣，但出事第一個找的還是對方。",
+        desc: "你們兩個都是有主見又愛講直話的狠角色，聊天室裡 80% 都是互相吐槽跟人身攻擊，外人看了以為你們隨時要絕交，其實這正是你們表達好感的專屬方式。",
+        prophecy: "{A} 跟 {B} 吵架絕對不會冷戰，只會直接開噴，然後在互罵完十分鐘後，順手幫對方買一杯手搖飲。"
+      },
+      {
+        key: "slow_caramel",
+        label: "慢燉焦糖",
+        symbol: "Au",
+        color: "bg-purple-800",
+        accentStart: "#A855F7",
+        accentEnd: "#EC4899",
+        tagline: "內心戲都演到第八十集了，對話框還在「嗯嗯好喔」。",
+        desc: "你們的默契全用在「互相猜忌」上。兩個人都怕太主動會顯得廉價、怕說錯話會踩雷，結果把一段好好的關係硬生生熬成心理戰。只要有一個人願意先丟直球，進度條就會瞬間拉滿。",
+        prophecy: "{A} 已讀沒回的 3 小時裡，{B} 已經在心裡寫完三千字絕交草稿；殊不知 {A} 只是在糾結回覆要加句號還是波浪號。"
+      },
+      {
+        key: "cat_dog",
+        label: "貓狗磁場",
+        symbol: "Li",
+        color: "bg-amber-700",
+        accentStart: "#FF5E3A",
+        accentEnd: "#F59E0B",
+        tagline: "一個想把日常全分享，一個只想安靜當顆石頭。",
+        desc: "你們在「社交距離」上存在極端反差。高黏著方覺得「秒回是基本禮貌」，低黏著方覺得「不回訊息才是真自在」。這種一追一逃的張力很容易產生吸引力，但也最考驗彼此的耐心。",
+        prophecy: "{黏人方} 傳了 15 條語音加 3 個 Reels，{獨立方} 過了半天只回一個「笑死」，但其實心裡已經覺得這算很熱情了。"
+      },
+      {
+        key: "zero_gravity",
+        label: "無重力漂浮",
+        symbol: "He",
+        color: "bg-cyan-800",
+        accentStart: "#06B6D4",
+        accentEnd: "#3B82F6",
+        tagline: "兩個人都很隨和，隨和到連晚餐都決定不出來。",
+        desc: "跟對方相處完全沒有壓力，因為你們誰也不想當那個發號施令的人。優點是幾乎不可能為了小事起衝突，缺點是只要遇到需要做決定的場合，兩個人就會陷入無限輪迴的客套。",
+        prophecy: "{A} 問「待會吃什麼」，{B} 回「都可以」，最後兩個人在路邊吹風半小時，默默走進最近的便利商店。"
+      },
+      {
+        key: "static_spark",
+        label: "靜電火花",
+        symbol: "Ne",
+        color: "bg-fuchsia-800",
+        accentStart: "#A855F7",
+        accentEnd: "#EC4899",
+        tagline: "一個在演深夜八點檔，一個以為在看無腦喜劇片。",
+        desc: "你們的腦補程度天差地遠。敏感的一方能從一個表情符號解讀出十種含義，鈍感的一方卻連自己踩到地雷都渾然不覺。這種反差雖然常讓人氣得牙癢癢，但鈍感方的直率往往也是敏感方的最佳解藥。",
+        prophecy: "{腦補方} 已經為了某句話 emo 一整晚，隔天 {鈍感方} 見面第一句話卻是：「你昨天是不是吃太飽沒睡好？」"
+      },
+      {
+        key: "double_latte",
+        label: "雙倍濃縮拿鐵",
+        symbol: "Cu",
+        color: "bg-amber-800",
+        accentStart: "#F59E0B",
+        accentEnd: "#EF4444",
+        tagline: "黏度超標的靈魂共振，外人根本插不進你們的對話。",
+        desc: "你們的頻率對得非常精準，不只分享欲旗鼓相當，連回訊息的節奏與笑點都高度同步。跟對方在一起時，你們的社交電池不但不會消耗，反而還會反向充電。",
+        prophecy: "{A} 跟 {B} 就算只是去樓下倒垃圾，也能順便站在路邊聊滿兩小時，聊到連路過野狗都覺得你們話太多。"
+      },
+      {
+        key: "sparkling_water",
+        label: "微氣泡氣泡水",
+        symbol: "O2",
+        color: "bg-sky-800",
+        accentStart: "#06B6D4",
+        accentEnd: "#3B82F6",
+        tagline: "連安靜滑手機都很舒服，但小心曖昧卡關變哥們。",
+        desc: "這是最沒有內耗的頂級舒適圈。你們不需要刻意找話題填滿空白，也不會因為對方消失半天就焦慮。不過如果是曖昧對象測出這個結果，要小心因為相處太像老夫老妻，反而少了點心動的火花。",
+        prophecy: "{A} 跟 {B} 約出門可以各自滑手機一小時不講話，回家後還會真誠地覺得：「今天真是充實又愉快的一天。」"
+      },
+      {
+        key: "perfect_gears",
+        label: "完美齒輪",
+        symbol: "Ti",
+        color: "bg-orange-800",
+        accentStart: "#F59E0B",
+        accentEnd: "#EF4444",
+        tagline: "一個負責踩油門排行程，一個負責當快樂副駕。",
+        desc: "你們的主導權呈現教科書等級的互補。一方享受掌控節奏與照顧人的成就感，另一方則樂於配合並給予滿滿的情緒價值，兩人合作起來效率極高，出國旅遊也幾乎不會吵架。",
+        prophecy: "每次出門都是 {主導方} 查好餐廳、訂好位、規劃路線，{配合方} 負責準時出現並給出五星好評：「你好厲害喔！」"
+      },
+      {
+        key: "popping_candy",
+        label: "跳跳糖效應",
+        symbol: "Na",
+        color: "bg-pink-700",
+        accentStart: "#FF5E3A",
+        accentEnd: "#FF2A85",
+        tagline: "互動熱鬧得像綜藝節目，正經聊天活不過三分鐘。",
+        desc: "你們之間充滿了活潑的能量與微小的摩擦，最喜歡用開玩笑、互虧來試探彼此的底線。雖然偶爾會不小心嘴賤踩到痛點，但因為兩個人都不太記仇，氣氛很快就能重新炒熱。",
+        prophecy: "{A} 跟 {B} 如果認真講超過五句感性的話，其中一個人一定會受不了，立刻丟一張醜照出來毀掉氣氛。"
+      },
+      {
+        key: "frosted_glass",
+        label: "霧面玻璃",
+        symbol: "Si",
+        color: "bg-indigo-800",
+        accentStart: "#A855F7",
+        accentEnd: "#EC4899",
+        tagline: "禮貌裡帶著小心翼翼，只差一個契機就能徹底破冰。",
+        desc: "你們對彼此都有一定的好感與好奇，但雙方都習慣先保留三成防備心，互動像隔著一層霧面玻璃，看得到輪廓卻摸不清真實想法。比起線上打字猜測，見面喝一杯或一起做件蠢事更能拉近距離。",
+        prophecy: "{A} 跟 {B} 每次聊天結尾都要互相客套「早點睡喔」，結果兩個人過了兩小時都還同時在線偷看對方的限動。"
+      },
+      {
+        key: "parallel_signal",
+        label: "平行宇宙訊號",
+        symbol: "Ar",
+        color: "bg-slate-800",
+        accentStart: "#06B6D4",
+        accentEnd: "#3B82F6",
+        tagline: "佛系之交的最高境界，半年沒聯絡照樣聊到半夜。",
+        desc: "你們都是極度需要個人空間的獨立生物，平常各自在自己的宇宙裡忙碌，完全不需要靠每天報備來維繫感情。這種低頻率、高品質的連結，反而讓你們的關係比許多天天見面的朋友更長久。",
+        prophecy: "{A} 跟 {B} 的對話紀錄間隔通常以「月」為單位，但只要其中一人突然傳「欸你有空嗎」，另一人就會秒速上線。"
+      },
+      {
+        key: "warm_water",
+        label: "溫開水定律",
+        symbol: "H2O",
+        color: "bg-emerald-800",
+        accentStart: "#F59E0B",
+        accentEnd: "#EF4444",
+        tagline: "沒有驚天動地的狗血劇本，卻是最讓人安心的日常。",
+        desc: "你們在各項維度上都沒有極端衝突，相處起來就像一杯溫度剛好的開水，不燙口也不冰冷。雖然一開始可能不會有強烈的戲劇張力，但越是相處久了，越能發現對方的穩定與可靠。",
+        prophecy: "{A} 跟 {B} 的關係平穩到連算命老師都覺得無聊，唯一的危機大概是兩個人太安逸，一起默默變胖。"
+      }
+    ];
+
+    function normalizeChemScore(raw) {
+      return Math.max(0, Math.min(100, Math.round(((raw + 6) / 12) * 100)));
+    }
+
+    function computeChemistryMatch(personA, personB) {
+      const A = personA.scores;
+      const B = personB.scores;
+
+      const rawChem =
+        0.45 * (100 - Math.abs(A.C - B.C)) +
+        0.35 * (100 - Math.abs((A.D + B.D) - 100)) +
+        0.20 * (100 - Math.abs(A.E - B.E));
+      const chemistry = Math.round(52 + rawChem * 0.47);
+      const roast = Math.round(0.5 * ((A.D + B.D) / 2) + 0.5 * ((A.E + B.E) / 2));
+      const coldWar = Math.round(0.6 * ((A.O + B.O) / 2) + 0.4 * (100 - (A.E + B.E) / 2));
+
+      const PA = 0.7 * A.D + 0.3 * A.E + 15;
+      const PB = 0.7 * B.D + 0.3 * B.E + 15;
+      const ratioA = Math.round((PA / (PA + PB)) * 100);
+      const ratioB = 100 - ratioA;
+
+      const avgC = (A.C + B.C) / 2;
+      const diffC = Math.abs(A.C - B.C);
+      const diffD = Math.abs(A.D - B.D);
+      const diffO = Math.abs(A.O - B.O);
+
+      let key = "warm_water";
+      if (roast >= 75 && chemistry >= 75) key = "high_pressure";
+      else if (coldWar >= 72) key = "slow_caramel";
+      else if (diffC >= 55) key = "cat_dog";
+      else if (A.D <= 35 && B.D <= 35) key = "zero_gravity";
+      else if (diffO >= 55) key = "static_spark";
+      else if (chemistry >= 85 && avgC >= 60) key = "double_latte";
+      else if (chemistry >= 85 && avgC < 60) key = "sparkling_water";
+      else if (diffD >= 45 && chemistry >= 70) key = "perfect_gears";
+      else if (roast >= 60) key = "popping_candy";
+      else if (coldWar >= 55) key = "frosted_glass";
+      else if (avgC <= 40) key = "parallel_signal";
+
+      const outcome = CHEMISTRY_OUTCOMES.find(o => o.key === key) || CHEMISTRY_OUTCOMES[11];
+
+      const clingyName = A.C >= B.C ? personA.name : personB.name;
+      const indepName = A.C >= B.C ? personB.name : personA.name;
+      const overName = A.O >= B.O ? personA.name : personB.name;
+      const chillName = A.O >= B.O ? personB.name : personA.name;
+      const domName = A.D >= B.D ? personA.name : personB.name;
+      const coopName = A.D >= B.D ? personB.name : personA.name;
+
+      const prophecy = outcome.prophecy
+        .replaceAll("{A}", personA.name)
+        .replaceAll("{B}", personB.name)
+        .replaceAll("{黏人方}", clingyName)
+        .replaceAll("{獨立方}", indepName)
+        .replaceAll("{腦補方}", overName)
+        .replaceAll("{鈍感方}", chillName)
+        .replaceAll("{主導方}", domName)
+        .replaceAll("{配合方}", coopName);
+
+      return {
+        outcome,
+        prophecy,
+        metrics: { chemistry, roast, coldWar, ratioA, ratioB }
+      };
+    }
+
+    function encodePayloadBase64(obj) {
+      const json = JSON.stringify(obj);
+      const bytes = new TextEncoder().encode(json);
+      let bin = "";
+      bytes.forEach(b => { bin += String.fromCharCode(b); });
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function decodePayloadBase64(str) {
+      try {
+        let b64 = str.replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return JSON.parse(new TextDecoder().decode(bytes));
+      } catch {
+        return null;
+      }
+    }
+
+    // =========================================================================
+    // 3. HTML5 Canvas 9:16 限動結果卡片繪製引擎 (1080 × 1920)
+    // =========================================================================
+    function hexToRgba(hex, alpha) {
+      const r = parseInt(hex.slice(1, 3), 16);
+      const g = parseInt(hex.slice(3, 5), 16);
+      const b = parseInt(hex.slice(5, 7), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function drawRoundedRectPath(ctx, x, y, w, h, r) {
+      if (typeof ctx.roundRect === "function") {
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+        return;
+      }
+      const rad = Array.isArray(r) ? r[0] : r;
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.lineTo(x + w - rad, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+      ctx.lineTo(x + w, y + h - rad);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+      ctx.lineTo(x + rad, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+      ctx.lineTo(x, y + rad);
+      ctx.quadraticCurveTo(x, y, x + rad, y);
+      ctx.closePath();
+    }
+
+    function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
+      const chars = text.split("");
+      let line = "";
+      for (let i = 0; i < chars.length; i++) {
+        const testLine = line + chars[i];
+        if (ctx.measureText(testLine).width > maxWidth && i > 0) {
+          ctx.fillText(line, x, y);
+          line = chars[i];
+          y += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      ctx.fillText(line, x, y);
+    }
+
+    function drawCanvasProgressBar(ctx, x, y, width, label, value, colorStart, colorEnd, fontStack) {
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#E2E8F0";
+      ctx.font = `600 28px ${fontStack}`;
+      ctx.fillText(label, x, y);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = `800 30px ${fontStack}`;
+      ctx.fillText(`${value}%`, x + width, y);
+
+      const barY = y + 18;
+      const barH = 18;
+      drawRoundedRectPath(ctx, x, barY, width, barH, 9);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.1)";
+      ctx.fill();
+
+      const fillW = Math.max(20, (width * value) / 100);
+      const grad = ctx.createLinearGradient(x, barY, x + fillW, barY);
+      grad.addColorStop(0, colorStart);
+      grad.addColorStop(1, colorEnd);
+      drawRoundedRectPath(ctx, x, barY, fillW, barH, 9);
+      ctx.fillStyle = grad;
+      ctx.fill();
+    }
+
+    function drawCanvasPowerBar(ctx, x, y, width, nameA, ratioA, nameB, ratioB, colorA, colorB, fontStack) {
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#E2E8F0";
+      ctx.font = `600 26px ${fontStack}`;
+      ctx.fillText(`主導權：${nameA} ${ratioA}%`, x, y);
+
+      ctx.textAlign = "right";
+      ctx.fillText(`${ratioB}% ${nameB}`, x + width, y);
+
+      const barY = y + 18;
+      const barH = 18;
+      const splitX = (width * ratioA) / 100;
+
+      drawRoundedRectPath(ctx, x, barY, Math.max(12, splitX - 3), barH, [9, 0, 0, 9]);
+      ctx.fillStyle = colorA;
+      ctx.fill();
+
+      drawRoundedRectPath(ctx, x + splitX + 3, barY, Math.max(12, width - splitX - 3), barH, [0, 9, 9, 0]);
+      ctx.fillStyle = colorB;
+      ctx.fill();
+    }
+
+    async function renderChemistryCardToDataUrl(data) {
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      const W = 1080;
+      const H = 1920;
+      canvas.width = W;
+      canvas.height = H;
+
+      const fontStack = '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+      const {
+        nameA, nameB, reactionName, tagline, prophecy,
+        chemistry, roast, coldWar, ratioA, ratioB,
+        accentStart = "#FF5E3A", accentEnd = "#FF2A85",
+        siteUrl = (window.location.host && window.location.host !== "null") ? window.location.host : "souldeck.app"
+      } = data;
+
+      // 1. 深邃夜空背景與動態光暈
+      ctx.fillStyle = "#0B0D14";
+      ctx.fillRect(0, 0, W, H);
+
+      const orb1 = ctx.createRadialGradient(W / 2, 560, 40, W / 2, 560, 520);
+      orb1.addColorStop(0, hexToRgba(accentStart, 0.36));
+      orb1.addColorStop(0.6, hexToRgba(accentEnd, 0.12));
+      orb1.addColorStop(1, "rgba(11, 13, 20, 0)");
+      ctx.fillStyle = orb1;
+      ctx.fillRect(0, 0, W, H);
+
+      const orb2 = ctx.createRadialGradient(W * 0.8, 1500, 20, W * 0.8, 1500, 420);
+      orb2.addColorStop(0, hexToRgba(accentEnd, 0.22));
+      orb2.addColorStop(1, "rgba(11, 13, 20, 0)");
+      ctx.fillStyle = orb2;
+      ctx.fillRect(0, 0, W, H);
+
+      // 2. 報告標頭 (安全區 Y: 240 - 380)
+      ctx.textAlign = "center";
+      drawRoundedRectPath(ctx, W / 2 - 245, 240, 490, 52, 26);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.06)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.15)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = "#94A3B8";
+      ctx.font = `600 24px ${fontStack}`;
+      ctx.fillText("SOULDECK // 雙人化學反應報告", W / 2, 275);
+
+      ctx.fillStyle = "#F8FAFC";
+      ctx.font = `700 44px ${fontStack}`;
+      ctx.fillText(`${nameA}  ×  ${nameB}`, W / 2, 365);
+
+      // 3. 主視覺區：化學反應名稱與副標
+      const titleGrad = ctx.createLinearGradient(220, 480, 860, 620);
+      titleGrad.addColorStop(0, "#FFFFFF");
+      titleGrad.addColorStop(1, accentStart);
+
+      ctx.fillStyle = titleGrad;
+      ctx.font = `900 ${reactionName.length >= 6 ? 94 : 110}px ${fontStack}`;
+      ctx.fillText(reactionName, W / 2, 565);
+
+      ctx.fillStyle = "#CBD5E1";
+      ctx.font = `500 34px ${fontStack}`;
+      wrapCanvasText(ctx, tagline, W / 2, 650, 860, 52);
+
+      // 4. 數據儀表板毛玻璃卡片
+      const cardX = 80;
+      const cardY = 790;
+      const cardW = W - 160;
+      const cardH = 395;
+
+      drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, 36);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      drawCanvasProgressBar(ctx, cardX + 56, cardY + 75, cardW - 112, "心動／默契指數", chemistry, accentStart, accentEnd, fontStack);
+      drawCanvasProgressBar(ctx, cardX + 56, cardY + 155, cardW - 112, "互相傷害（嘴砲）指數", roast, "#F59E0B", "#EF4444", fontStack);
+      drawCanvasProgressBar(ctx, cardX + 56, cardY + 235, cardW - 112, "冷戰／內耗風險", coldWar, "#8B5CF6", "#EC4899", fontStack);
+      drawCanvasPowerBar(ctx, cardX + 56, cardY + 315, cardW - 112, nameA, ratioA, nameB, ratioB, accentStart, "#38BDF8", fontStack);
+
+      // 5. 毒舌預言盒
+      const boxY = 1225;
+      const boxH = 290;
+
+      drawRoundedRectPath(ctx, cardX, boxY, cardW, boxH, 36);
+      ctx.fillStyle = hexToRgba(accentStart, 0.08);
+      ctx.fill();
+      ctx.strokeStyle = hexToRgba(accentStart, 0.35);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = accentStart;
+      ctx.font = `700 28px ${fontStack}`;
+      ctx.fillText("🧪 毒舌預言", cardX + 56, boxY + 66);
+
+      ctx.fillStyle = "#F8FAFC";
+      ctx.font = `500 33px ${fontStack}`;
+      wrapCanvasText(ctx, `「${prophecy}」`, cardX + 56, boxY + 128, cardW - 112, 52);
+
+      // 6. 引流頁尾
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#94A3B8";
+      ctx.font = `500 28px ${fontStack}`;
+      ctx.fillText("點連結測測你跟我的化學反應", W / 2, 1595);
+
+      ctx.fillStyle = "#F8FAFC";
+      ctx.font = `700 32px ${fontStack}`;
+      ctx.fillText(`心靈秘境 SoulDeck · ${siteUrl}`, W / 2, 1645);
+
+      return canvas.toDataURL("image/png");
+    }
+
+    // =========================================================================
+    // 4. 內建心靈小遊戲與測驗資料（化學反應 / 塔羅牌 / 第一眼 / 深度心測）
+    // =========================================================================
+    const BUILTIN_QUIZZES = [
+      {
+        id: "builtin-chemistry-01",
+        isBuiltIn: true,
+        type: "chemistry",
+        title: "好友／曖昧對象・化學反應測試",
+        intro: "透過 8 道高共鳴日常微互動題，量化「主導權、直球度、黏著度、腦補度」四大維度。生成專屬邀請連結丟給好友或曖昧對象，解鎖 12 種毒舌化學反應報告、誰測了我的排行榜與 9:16 限動分享卡。",
+        question: "免登入 60 秒作答，測出你們之間最真實的化學反應！",
+        outcomes: CHEMISTRY_OUTCOMES
+      },
+      {
+        id: "builtin-tarot-01",
+        isBuiltIn: true,
+        type: "tarot",
+        title: "古典星象塔羅・今日直覺指引",
+        intro: "在心中靜靜默念一個近期最讓你思考或期待的課題。洗牌後憑第一直覺點選一張塔羅牌，透過翻牌揭示此刻與你共振的象徵訊息。",
+        question: "深呼吸三次，在下方五張牌陣中，憑直覺抽取一張屬於你的塔羅牌：",
+        outcomes: [
+          {
+            key: "the_star",
+            label: "XVII 星星 The Star",
+            symbol: "XVII",
+            color: "bg-slate-800",
+            desc: "希望與療癒正在悄悄降臨。過去的疲憊正在散去，請相信你的純粹願景與直覺，內在平靜正引導你走向更明朗的方向。"
+          },
+          {
+            key: "the_moon",
+            label: "XVIII 月亮 The Moon",
+            symbol: "XVIII",
+            color: "bg-stone-800",
+            desc: "你正處於感知極為敏銳的時期。眼前的迷霧並非阻礙，而是提醒你放慢腳步，細心分辨想像的擔憂與內心真正的聲音。"
+          },
+          {
+            key: "the_sun",
+            label: "XIX 太陽 The Sun",
+            symbol: "XIX",
+            color: "bg-amber-800",
+            desc: "清晰、喜悅與坦率的生命力。陰霾即將消散，勇敢展現最真實的自己，你的真誠與熱情會吸引美好的機緣靠近。"
+          },
+          {
+            key: "the_hermit",
+            label: "IX 隱者 The Hermit",
+            symbol: "IX",
+            color: "bg-emerald-900",
+            desc: "此刻最適合暫時遠離外界的喧囂，點亮內心的提燈。你一直在尋找的答案其實早已存在於心中，只需要一段安靜的獨處時光。"
+          },
+          {
+            key: "wheel_fortune",
+            label: "X 命運之輪 Wheel of Fortune",
+            symbol: "X",
+            color: "bg-orange-900",
+            desc: "關鍵的轉折點已經啟動。生命正迎來嶄新的循環與契機，保持彈性與開放心態，順勢而為將帶你抵達更寬廣的風景。"
+          }
+        ]
+      },
+      {
+        id: "builtin-glance-01",
+        isBuiltIn: true,
+        type: "first_glance",
+        title: "第一眼看到什麼？潛意識版畫投影",
+        intro: "這幅由對稱線條與幾何構成的版畫圖騰，會依每個人的內在焦點呈現截然不同的畫面。請不要過度思考，憑藉第一直覺選出你最先辨識出的意象。",
+        question: "凝視下方的對稱圖騰，你第一眼辨識出的是哪一個意象？",
+        outcomes: [
+          {
+            key: "butterfly",
+            label: "展翅的夜蝶",
+            symbol: "01",
+            color: "bg-stone-800",
+            desc: "你擁有細膩的審美直覺與高共情力，正處於內在轉化期。外表看似柔和，內心卻蘊藏著渴望突破框架、追求自由的韌性。"
+          },
+          {
+            key: "two_faces",
+            label: "對望的兩張側臉",
+            symbol: "02",
+            color: "bg-slate-800",
+            desc: "你對人際關係與他人情緒非常敏感，近期可能在思考某段重要關係的距離與平衡。你珍惜真誠的交流，也渴望被深度理解。"
+          },
+          {
+            key: "mystic_eye",
+            label: "凝視的中心之眼",
+            symbol: "03",
+            color: "bg-amber-800",
+            desc: "你的洞察力極強，總能迅速看穿表象之下的核心。有時候你會因為思考過深而感到疲憊，偶爾放下防備會讓你更加自在。"
+          },
+          {
+            key: "chalice",
+            label: "底座上的聖杯",
+            symbol: "04",
+            color: "bg-emerald-900",
+            desc: "你是務實且富有目標感的人，內心對自我實現有著清晰藍圖。近期非常適合專注投入一項核心計畫，將收穫紮實的成果。"
+          }
+        ]
+      },
+      {
+        id: "builtin-quiz-01",
+        isBuiltIn: true,
+        type: "quiz",
+        title: "內在節奏探索・三題情境心測",
+        intro: "透過三個充滿畫面感的日常與奇幻情境抉擇，觀察你此刻最核心的心理能量傾向，看看自己屬於築夢者、開拓者、療癒師還是洞察家。",
+        question: "跟隨直覺完成以下三道情境題，測出你當下的內在原型。",
+        steps: [
+          {
+            q: "1 / 3：黃昏時分你走進一座無人車站，眼前停著兩班列車，你會登上哪一班？",
+            optA: { text: "開往海岸線的慢速復古列車", scoreKey: "dreamer" },
+            optB: { text: "穿越山脈與雲層的特快列車", scoreKey: "pioneer" }
+          },
+          {
+            q: "2 / 3：在舊物古董店裡，店主送你一件紀念品，你會直覺挑選哪一樣？",
+            optA: { text: "能重現溫暖旋律的木製音樂盒", scoreKey: "healer" },
+            optB: { text: "刻度精細的黃銅航海羅盤", scoreKey: "strategist" }
+          },
+          {
+            q: "3 / 3：當午後陣雨突然降臨，而你沒有帶傘，當下的第一個反應是？",
+            optA: { text: "走進街角安靜的咖啡館靜靜聽雨", scoreKey: "healer" },
+            optB: { text: "乾脆加快腳步，在雨中暢快前行", scoreKey: "pioneer" }
+          }
+        ],
+        outcomes: [
+          {
+            key: "dreamer",
+            label: "築夢者 (Dreamer)",
+            symbol: "I",
+            color: "bg-slate-800",
+            desc: "你的內心充滿想像力與詩意，總能在平凡日常裡發現隱藏的美感。你的溫柔與獨特視角，經常在不知不覺中安撫身邊的人。"
+          },
+          {
+            key: "pioneer",
+            label: "開拓者 (Pioneer)",
+            symbol: "II",
+            color: "bg-amber-800",
+            desc: "你天生帶有行動力與冒險精神，不畏懼未知的挑戰。只要點燃內心的熱情，你總能為自己與周遭開闢出嶄新的道路。"
+          },
+          {
+            key: "healer",
+            label: "療癒師 (Healer)",
+            symbol: "III",
+            color: "bg-emerald-900",
+            desc: "你擁有沉穩且細膩的感知力，善於傾聽與包容。記得在照顧別人情緒的同時，也要先為自己的心靈留一杯溫熱的茶。"
+          },
+          {
+            key: "strategist",
+            label: "洞察家 (Strategist)",
+            symbol: "IV",
+            color: "bg-stone-800",
+            desc: "你冷靜、理性且具備遠見，擅長從混亂中理出清晰的脈絡。你的判斷力是身邊人的定心丸，偶爾也可以允許自己隨性漫遊。"
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 5. 應用程式狀態管理
+    // =========================================================================
+    const state = {
+      customQuizzes: [],
+      stats: {},
+      comments: {},
+      activities: [],
+      currentCategory: "all",
+      activeQuizId: null,
+      isCreator: false,
+      tarotDrawn: false,
+      quizStepIndex: 0,
+      quizScores: {},
+      chem: {
+        phase: "intro",
+        role: "A",
+        sessionId: null,
+        personA: null,
+        personB: null,
+        currentName: "",
+        stepIndex: 0,
+        rawScores: { D: 0, E: 0, C: 0, O: 0 },
+        inviteUrl: "",
+        matchesUnsub: null,
+        matches: [],
+        lastResult: null,
+        lastCardDataUrl: ""
+      }
+    };
+
+    function getAllQuizzes() {
+      return [...BUILTIN_QUIZZES, ...state.customQuizzes];
+    }
+
+    function getQuizById(id) {
+      return getAllQuizzes().find(q => q.id === id) || null;
+    }
+
+    // =========================================================================
+    // 6. UI 輔助函式
+    // =========================================================================
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      const styles = {
+        info: "bg-white border-stone-300 text-stone-800",
+        success: "bg-white border-emerald-700/40 text-emerald-900",
+        error: "bg-white border-rose-700/40 text-rose-800",
+        warn: "bg-white border-amber-700/40 text-amber-900"
+      };
+      const dots = {
+        info: "bg-stone-700",
+        success: "bg-emerald-700",
+        error: "bg-rose-700",
+        warn: "bg-amber-700"
+      };
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-lg border shadow-md text-xs sm:text-sm font-medium transition-all duration-300 translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+      toast.innerHTML = `<span class="w-1.5 h-1.5 rounded-full shrink-0 ${dots[type] || dots.info}"></span><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove("translate-y-2", "opacity-0");
+      });
+
+      setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-2");
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    let confirmCallback = null;
+    function showConfirmModal(title, message, onConfirm) {
+      document.getElementById("confirm-title").textContent = title;
+      document.getElementById("confirm-message").textContent = message;
+      confirmCallback = onConfirm;
+      const modal = document.getElementById("modal-confirm");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById("modal-confirm");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      confirmCallback = null;
+    }
+
+    document.getElementById("btn-confirm-cancel").addEventListener("click", closeConfirmModal);
+    document.getElementById("btn-confirm-ok").addEventListener("click", () => {
+      if (typeof confirmCallback === "function") confirmCallback();
+      closeConfirmModal();
+    });
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatTime(ts) {
+      if (!ts) return "剛剛";
+      const d = new Date(ts);
+      const pad = n => String(n).padStart(2, "0");
+      return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function generateRandomAlias() {
+      const prefixes = ["星塵", "微風", "月光", "深海", "極光", "晨霧", "秘境", "雲端"];
+      const nouns = ["旅人", "觀星者", "傾聽者", "貓頭鷹", "漫步者", "追光者"];
+      const p = prefixes[Math.floor(Math.random() * prefixes.length)];
+      const n = nouns[Math.floor(Math.random() * nouns.length)];
+      const num = Math.floor(100 + Math.random() * 899);
+      return `${p}${n} #${num}`;
+    }
+
+    function getCategoryMeta(type) {
+      if (type === "chemistry") {
+        return { label: "雙人化學反應", badgeClass: "bg-rose-50 text-rose-900 border-rose-200/90" };
+      }
+      if (type === "tarot") {
+        return { label: "塔羅牌占卜", badgeClass: "bg-amber-50 text-amber-900 border-amber-200/90" };
+      }
+      if (type === "first_glance") {
+        return { label: "第一眼直覺", badgeClass: "bg-stone-100 text-stone-800 border-stone-300/80" };
+      }
+      return { label: "情境心靈測驗", badgeClass: "bg-emerald-50/80 text-emerald-900 border-emerald-200/90" };
+    }
+
+    // =========================================================================
+    // 7. Firebase Realtime Database 即時監聽與寫入操作
+    // =========================================================================
+    function updateRtdbBadge(connected, label) {
+      const dot = document.getElementById("rtdb-status-dot");
+      const text = document.getElementById("rtdb-status-text");
+      if (connected) {
+        dot.className = "w-2 h-2 rounded-full bg-emerald-600";
+        text.textContent = label || "Realtime 已連線";
+      } else {
+        dot.className = "w-2 h-2 rounded-full bg-rose-600";
+        text.textContent = label || "離線 / 權限受限";
+      }
+    }
+
+    function initRealtimeListeners() {
+      if (!isFirebaseReady || !db) {
+        updateRtdbBadge(false, "本機離線模式");
+        return;
+      }
+
+      const connectedRef = ref(db, ".info/connected");
+      onValue(connectedRef, (snap) => {
+        if (snap.val() === true) {
+          updateRtdbBadge(true, "Realtime 即時連線");
+        } else {
+          updateRtdbBadge(false, "等待連線中...");
+        }
+      }, (err) => {
+        console.warn("連線狀態監聽錯誤:", err);
+        updateRtdbBadge(false, "請確認 RTDB 規則");
+      });
+
+      const quizzesRef = ref(db, "soul_deck/quizzes");
+      onValue(quizzesRef, (snap) => {
+        const val = snap.val() || {};
+        state.customQuizzes = Object.entries(val).map(([id, data]) => ({
+          id,
+          isBuiltIn: false,
+          ...data
+        })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+        updateGlobalStatsUI();
+        renderGallery();
+        if (state.isCreator) renderCreatorManageList();
+      }, (err) => {
+        console.warn("讀取自訂測驗失敗:", err.message);
+      });
+
+      const statsRef = ref(db, "soul_deck/stats");
+      onValue(statsRef, (snap) => {
+        state.stats = snap.val() || {};
+        updateGlobalStatsUI();
+        renderGallery();
+        if (state.activeQuizId) {
+          renderRealtimeStats(state.activeQuizId);
+          updateDetailCounts(state.activeQuizId);
+        }
+        if (state.isCreator) renderCreatorManageList();
+      }, (err) => {
+        console.warn("讀取即時統計失敗:", err.message);
+      });
+
+      const commentsRef = ref(db, "soul_deck/comments");
+      onValue(commentsRef, (snap) => {
+        state.comments = snap.val() || {};
+        updateGlobalStatsUI();
+        renderGallery();
+        if (state.activeQuizId) {
+          renderComments(state.activeQuizId);
+          updateDetailCounts(state.activeQuizId);
+        }
+      }, (err) => {
+        console.warn("讀取匿名評論失敗:", err.message);
+      });
+
+      const activityRef = ref(db, "soul_deck/activity");
+      onValue(activityRef, (snap) => {
+        const val = snap.val() || {};
+        state.activities = Object.values(val)
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+          .slice(0, 10);
+        renderLiveActivityFeed();
+      }, (err) => {
+        console.warn("讀取即時動態失敗:", err.message);
+      });
+    }
+
+    function renderLiveActivityFeed() {
+      const listEl = document.getElementById("live-activity-list");
+      if (state.activities.length === 0) {
+        listEl.innerHTML = `<div class="text-stone-400">目前尚無紀錄，歡迎成為第一位匿名參與者。</div>`;
+        return;
+      }
+      listEl.innerHTML = state.activities.slice(0, 3).map(act => `
+        <div class="truncate text-stone-600 animate-fade-in">
+          <span class="text-stone-400 font-mono text-[10px] mr-1.5">${formatTime(act.createdAt)}</span>
+          ${escapeHtml(act.message)}
+        </div>
+      `).join("");
+    }
+
+    async function recordQuizResult(quiz, outcome, customActivityMsg = null) {
+      if (!state.stats[quiz.id]) state.stats[quiz.id] = { totalPlays: 0, outcomes: {} };
+      if (!state.stats[quiz.id].outcomes) state.stats[quiz.id].outcomes = {};
+
+      if (!isFirebaseReady || !db) {
+        state.stats[quiz.id].totalPlays = (state.stats[quiz.id].totalPlays || 0) + 1;
+        state.stats[quiz.id].outcomes[outcome.key] = (state.stats[quiz.id].outcomes[outcome.key] || 0) + 1;
+        renderRealtimeStats(quiz.id);
+        updateGlobalStatsUI();
+        return;
+      }
+
+      try {
+        const totalRef = ref(db, `soul_deck/stats/${quiz.id}/totalPlays`);
+        await runTransaction(totalRef, (curr) => (curr || 0) + 1);
+
+        const outcomeRef = ref(db, `soul_deck/stats/${quiz.id}/outcomes/${outcome.key}`);
+        await runTransaction(outcomeRef, (curr) => (curr || 0) + 1);
+
+        const actRef = ref(db, "soul_deck/activity");
+        await push(actRef, {
+          message: customActivityMsg || `匿名旅人在「${quiz.title}」獲得【${outcome.label}】`,
+          createdAt: Date.now()
+        });
+
+        showToast("結果已即時寫入 Firebase Realtime Database！", "success");
+      } catch (err) {
+        console.error("寫入 RTDB 失敗:", err);
+        state.stats[quiz.id].totalPlays = (state.stats[quiz.id].totalPlays || 0) + 1;
+        state.stats[quiz.id].outcomes[outcome.key] = (state.stats[quiz.id].outcomes[outcome.key] || 0) + 1;
+        renderRealtimeStats(quiz.id);
+        showToast("已於本機紀錄（請確認 Firebase RTDB 寫入規則是否開放）", "warn");
+      }
+    }
+
+    async function submitAnonymousComment(quizId, nickname, text) {
+      const finalNick = nickname.trim() || generateRandomAlias();
+      const payload = {
+        nickname: finalNick,
+        text: text.trim(),
+        createdAt: Date.now()
+      };
+
+      if (!isFirebaseReady || !db) {
+        if (!state.comments[quizId]) state.comments[quizId] = {};
+        state.comments[quizId]["local_" + Date.now()] = payload;
+        renderComments(quizId);
+        showToast("已新增匿名評論（本機模式）", "info");
+        return;
+      }
+
+      try {
+        const cRef = ref(db, `soul_deck/comments/${quizId}`);
+        await push(cRef, payload);
+        showToast("匿名評論已即時發布！", "success");
+      } catch (err) {
+        console.error("評論寫入失敗:", err);
+        showToast("評論發布失敗，請確認 Firebase RTDB 權限規則。", "error");
+      }
+    }
+
+    // =========================================================================
+    // 8. 視圖切換與大廳渲染
+    // =========================================================================
+    function switchView(viewName) {
+      document.getElementById("view-gallery").classList.add("hidden");
+      document.getElementById("view-detail").classList.add("hidden");
+      document.getElementById("view-creator").classList.add("hidden");
+      document.getElementById(`view-${viewName}`).classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function updateGlobalStatsUI() {
+      const totalQuizzes = getAllQuizzes().length;
+      let totalPlays = 0;
+      Object.values(state.stats).forEach(s => {
+        totalPlays += Number(s?.totalPlays || 0);
+      });
+      let totalComments = 0;
+      Object.values(state.comments).forEach(map => {
+        totalComments += Object.keys(map || {}).length;
+      });
+
+      document.getElementById("stat-global-quizzes").textContent = totalQuizzes.toLocaleString();
+      document.getElementById("stat-global-plays").textContent = totalPlays.toLocaleString();
+      document.getElementById("stat-global-comments").textContent = totalComments.toLocaleString();
+    }
+
+    function renderGallery() {
+      const grid = document.getElementById("quiz-grid");
+      const all = getAllQuizzes();
+      const filtered = state.currentCategory === "all"
+        ? all
+        : all.filter(q => q.type === state.currentCategory);
+
+      document.getElementById("quiz-count-label").textContent = filtered.length;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full text-center py-12 editorial-card rounded-2xl text-stone-500 text-sm">
+            此分類目前尚無測驗，創作者可登入工作台新增互動測驗。
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((quiz, idx) => {
+        const meta = getCategoryMeta(quiz.type);
+        const plays = state.stats[quiz.id]?.totalPlays || 0;
+        const cCount = Object.keys(state.comments[quiz.id] || {}).length;
+        const delay = Math.min(idx * 65, 400);
+
+        return `
+          <article style="animation-delay: ${delay}ms" class="stagger-card editorial-card rounded-xl p-5 flex flex-col justify-between gap-4 cursor-pointer group" data-open-quiz="${quiz.id}">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded text-[11px] font-medium border ${meta.badgeClass}">
+                  ${meta.label}
+                </span>
+                ${!quiz.isBuiltIn
+                  ? '<span class="text-[11px] text-amber-800 font-medium">創作者原創</span>'
+                  : `<span class="text-[11px] font-mono text-stone-400">NO.0${idx + 1}</span>`}
+              </div>
+              <h3 class="font-serif text-lg font-bold text-stone-900 group-hover:text-amber-900 transition-colors leading-snug">
+                ${escapeHtml(quiz.title)}
+              </h3>
+              <p class="text-xs sm:text-sm text-stone-500 line-clamp-3 leading-relaxed">
+                ${escapeHtml(quiz.intro)}
+              </p>
+            </div>
+
+            <div class="pt-3 border-t border-stone-100 flex items-center justify-between text-xs text-stone-500">
+              <div class="flex items-center gap-3">
+                <span>${plays} 人參與</span>
+                <span>・</span>
+                <span>${cCount} 則留言</span>
+              </div>
+              <span class="text-stone-900 font-medium group-hover:translate-x-1 transition-transform inline-flex items-center gap-1">
+                開始 →
+              </span>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      grid.querySelectorAll("[data-open-quiz]").forEach(card => {
+        card.addEventListener("click", () => {
+          openQuizDetail(card.getAttribute("data-open-quiz"));
+        });
+      });
+    }
+
+    // 分類篩選按鈕
+    document.querySelectorAll(".cat-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.currentCategory = btn.getAttribute("data-cat");
+        document.querySelectorAll(".cat-btn").forEach(b => {
+          b.className = "cat-btn px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-medium bg-white hover:bg-stone-100 text-stone-600 border border-stone-200 transition shrink-0";
+        });
+        btn.className = "cat-btn px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-medium bg-stone-900 text-[#FAF8F5] transition shrink-0";
+        renderGallery();
+      });
+    });
+
+    // =========================================================================
+    // 9. 測驗互動頁渲染與四大遊戲引擎
+    // =========================================================================
+    function resetChemState(keepInvite = false) {
+      if (state.chem.matchesUnsub) {
+        state.chem.matchesUnsub();
+        state.chem.matchesUnsub = null;
+      }
+      if (!keepInvite) {
+        state.chem = {
+          phase: "intro",
+          role: "A",
+          sessionId: null,
+          personA: null,
+          personB: null,
+          currentName: "",
+          stepIndex: 0,
+          rawScores: { D: 0, E: 0, C: 0, O: 0 },
+          inviteUrl: "",
+          matchesUnsub: null,
+          matches: [],
+          lastResult: null,
+          lastCardDataUrl: ""
+        };
+      }
+    }
+
+    function openQuizDetail(quizId, options = {}) {
+      const quiz = getQuizById(quizId);
+      if (!quiz) return;
+
+      state.activeQuizId = quizId;
+      state.tarotDrawn = false;
+      state.quizStepIndex = 0;
+      state.quizScores = {};
+
+      if (quiz.type === "chemistry" && !options.preserveChemState) {
+        resetChemState(false);
+        try {
+          const saved = localStorage.getItem("souldeck_my_chem_session");
+          if (saved && !options.forceFresh) {
+            const parsed = JSON.parse(saved);
+            if (parsed?.personA && parsed?.inviteUrl) {
+              state.chem.savedSession = parsed;
+            }
+          }
+        } catch {}
+      }
+
+      const meta = getCategoryMeta(quiz.type);
+      document.getElementById("detail-title").textContent = quiz.title;
+      document.getElementById("detail-intro").textContent = quiz.intro;
+      document.getElementById("detail-badge-wrap").innerHTML = `
+        <span class="px-3 py-1 rounded-full text-xs font-medium border ${meta.badgeClass}">${meta.label}</span>
+      `;
+
+      updateDetailCounts(quizId);
+      renderInteractiveStage(quiz);
+      renderRealtimeStats(quizId);
+      renderComments(quizId);
+      switchView("detail");
+    }
+
+    function updateDetailCounts(quizId) {
+      const plays = state.stats[quizId]?.totalPlays || 0;
+      const cCount = Object.keys(state.comments[quizId] || {}).length;
+      document.getElementById("detail-play-count").textContent = `${plays} 人`;
+      document.getElementById("detail-comment-count").textContent = `${cCount} 則`;
+    }
+
+    function renderInteractiveStage(quiz) {
+      const stage = document.getElementById("interactive-stage");
+      const heading = document.getElementById("stage-heading");
+      const icon = document.getElementById("stage-icon");
+
+      if (quiz.type === "chemistry") {
+        icon.innerHTML = `<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23-.693L5 14.5m14.8.8l1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5"/></svg>`;
+        heading.textContent = "雙人化學反應・互動實驗室";
+        renderChemistryEngine(quiz, stage);
+      } else if (quiz.type === "tarot") {
+        icon.innerHTML = `<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="12" r="3"/></svg>`;
+        heading.textContent = "塔羅占卜・直覺翻牌";
+        renderTarotEngine(quiz, stage);
+      } else if (quiz.type === "first_glance") {
+        icon.innerHTML = `<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12c2.5-4.5 6.5-6.75 9.75-6.75S19.25 7.5 21.75 12c-2.5 4.5-6.5 6.75-9.75 6.75S4.75 16.5 2.25 12z"/><circle cx="12" cy="12" r="2.75"/></svg>`;
+        heading.textContent = "第一眼直覺・版畫聯想";
+        renderFirstGlanceEngine(quiz, stage);
+      } else {
+        icon.innerHTML = `<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><polygon points="12,7.5 14.5,12 12,16.5 9.5,12"/></svg>`;
+        heading.textContent = "情境心測・直覺作答";
+        renderQuizEngine(quiz, stage);
+      }
+    }
+
+    // =========================================================================
+    // 引擎 D：雙人化學反應測試（A 發起 → 專屬連結/排行榜 → B 解鎖 → 9:16 結果卡）
+    // =========================================================================
+    function renderChemistryEngine(quiz, stage) {
+      const chem = state.chem;
+
+      // 階段 1：起始輸入暱稱
+      if (chem.phase === "intro") {
+        const isB = chem.role === "B" && chem.personA;
+        const saved = !isB ? chem.savedSession : null;
+
+        stage.innerHTML = `
+          <div class="space-y-5 animate-fade-in">
+            ${isB ? `
+              <div class="p-4 rounded-xl bg-rose-50/80 border border-rose-200 text-center space-y-1">
+                <span class="text-[11px] font-mono uppercase tracking-widest text-rose-700 font-semibold">CHEMISTRY INVITATION</span>
+                <p class="font-serif text-lg font-bold text-stone-900">
+                  「${escapeHtml(chem.personA.name)}」邀請你測試你們的化學反應
+                </p>
+                <p class="text-xs text-stone-600">花 60 秒答完 8 題，立刻解鎖你們的雙人合體報告與 9:16 限動分享卡！</p>
+              </div>
+            ` : `
+              <div class="p-4 rounded-xl bg-[#FAF8F5] border border-stone-200 space-y-2 text-center">
+                <span class="text-[11px] font-mono uppercase tracking-widest text-amber-800 font-semibold">TWO-PLAYER CHEMISTRY TEST</span>
+                <p class="font-serif text-lg font-bold text-stone-900">測測你跟好友／曖昧對象會起什麼化學反應？</p>
+                <p class="text-xs text-stone-600 leading-relaxed">
+                  先輸入暱稱答完 8 題，系統會生成你的專屬連結；傳給對方測完後，即可解鎖 12 種毒舌報告與「誰測了我的連結」排行榜。
+                </p>
+              </div>
+            `}
+
+            <form id="chem-start-form" class="space-y-3.5 max-w-md mx-auto">
+              <div>
+                <label class="block text-xs font-medium text-stone-700 mb-1.5">
+                  ${isB ? "你的暱稱（會顯示在雙人結果卡與對方排行榜中）" : "先幫自己取個暱稱（會顯示在邀請連結與結果卡中）"}
+                </label>
+                <input id="chem-nickname-input" type="text" required maxlength="12" placeholder="例如：小宇、阿凱、Mina..."
+                  class="w-full px-4 py-3 rounded-xl bg-[#FAF8F5] border border-stone-300 text-sm text-stone-900 placeholder-stone-400 focus:outline-none focus:bg-white focus:border-stone-700 transition" />
+              </div>
+              <button type="submit" class="w-full py-3 rounded-xl bg-stone-900 hover:bg-stone-800 text-sm font-medium text-[#FAF8F5] active:scale-[0.99] transition">
+                ${isB ? `開始作答，解鎖與 ${escapeHtml(chem.personA.name)} 的化學反應 →` : "開始 8 題快測 →"}
+              </button>
+            </form>
+
+            ${saved ? `
+              <div class="pt-2 border-t border-stone-200/80 text-center">
+                <button id="btn-chem-resume-saved" class="text-xs text-amber-800 hover:text-amber-900 font-medium underline underline-offset-4">
+                  查看我上次建立的連結與排行榜（${escapeHtml(saved.personA.name)}）
+                </button>
+              </div>
+            ` : ""}
+          </div>
+        `;
+
+        document.getElementById("chem-start-form").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const nick = document.getElementById("chem-nickname-input").value.trim();
+          if (!nick) return;
+          chem.currentName = nick;
+          chem.stepIndex = 0;
+          chem.rawScores = { D: 0, E: 0, C: 0, O: 0 };
+          chem.phase = "quiz";
+          renderChemistryEngine(quiz, stage);
+        });
+
+        const resumeBtn = document.getElementById("btn-chem-resume-saved");
+        if (resumeBtn && saved) {
+          resumeBtn.addEventListener("click", () => {
+            chem.role = "A";
+            chem.personA = saved.personA;
+            chem.sessionId = saved.sessionId || null;
+            chem.inviteUrl = saved.inviteUrl;
+            chem.phase = "a_done";
+            if (chem.sessionId) subscribeChemMatches(chem.sessionId, quiz, stage);
+            renderChemistryEngine(quiz, stage);
+          });
+        }
+        return;
+      }
+
+      // 階段 2：8 題作答流程
+      if (chem.phase === "quiz") {
+        const qObj = CHEMISTRY_QUESTIONS[chem.stepIndex];
+        const pct = Math.round((chem.stepIndex / CHEMISTRY_QUESTIONS.length) * 100);
+
+        stage.innerHTML = `
+          <div class="space-y-5 animate-fade-in">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs text-stone-500">
+                <span>${chem.role === "B" ? `正在測試與「${escapeHtml(chem.personA.name)}」的反應` : `發起者：${escapeHtml(chem.currentName)}`}</span>
+                <span class="font-mono font-semibold text-stone-700">${chem.stepIndex + 1} / ${CHEMISTRY_QUESTIONS.length}</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-stone-200 overflow-hidden">
+                <div class="h-full bg-stone-900 transition-all duration-300 rounded-full" style="width: ${pct}%"></div>
+              </div>
+            </div>
+
+            <div class="p-5 rounded-xl bg-[#FAF8F5] border border-stone-200 font-serif text-base sm:text-lg font-bold text-stone-900 leading-relaxed">
+              ${escapeHtml(qObj.q)}
+            </div>
+
+            <div class="space-y-2.5">
+              ${qObj.options.map((opt, idx) => `
+                <button data-chem-opt="${idx}" class="w-full p-3.5 rounded-xl bg-white hover:bg-[#FAF8F5] border border-stone-200 hover:border-stone-500 active:scale-[0.99] text-left transition flex items-start gap-3">
+                  <span class="w-6 h-6 rounded-md bg-stone-100 text-stone-700 font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${opt.label}</span>
+                  <span class="text-sm text-stone-800 leading-snug">${escapeHtml(opt.text)}</span>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+        `;
+
+        stage.querySelectorAll("[data-chem-opt]").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const idx = Number(btn.getAttribute("data-chem-opt"));
+            const deltas = qObj.options[idx].deltas;
+            Object.entries(deltas).forEach(([k, v]) => {
+              chem.rawScores[k] = (chem.rawScores[k] || 0) + v;
+            });
+
+            chem.stepIndex++;
+            if (chem.stepIndex < CHEMISTRY_QUESTIONS.length) {
+              renderChemistryEngine(quiz, stage);
+              return;
+            }
+
+            const personObj = {
+              name: chem.currentName,
+              scores: {
+                D: normalizeChemScore(chem.rawScores.D),
+                E: normalizeChemScore(chem.rawScores.E),
+                C: normalizeChemScore(chem.rawScores.C),
+                O: normalizeChemScore(chem.rawScores.O)
+              }
+            };
+
+            if (chem.role === "A") {
+              await finalizeChemPersonA(personObj, quiz, stage);
+            } else {
+              await finalizeChemPersonB(personObj, quiz, stage);
+            }
+          });
+        });
+        return;
+      }
+
+      // 階段 3：A 端完成 → 個人元素卡 ＋ 專屬邀請連結 ＋ 即時排行榜
+      if (chem.phase === "a_done" && chem.personA) {
+        const s = chem.personA.scores;
+        const dimRows = [
+          { label: "主導權 (D)", val: s.D, left: "隨性配合", right: "掌控全局" },
+          { label: "直球度 (E)", val: s.E, left: "委婉試探", right: "有話直說" },
+          { label: "黏著度 (C)", val: s.C, left: "獨立空間", right: "秒回黏人" },
+          { label: "腦補度 (O)", val: s.O, left: "理性鈍感", right: "內心劇場" }
+        ];
+
+        stage.innerHTML = `
+          <div class="space-y-5 animate-reveal">
+            <div class="p-5 rounded-xl bg-stone-900 text-[#FAF8F5] space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="text-[10px] font-mono uppercase tracking-widest text-amber-300">YOUR ELEMENT PROFILE</span>
+                  <h4 class="font-serif text-xl font-bold mt-0.5">${escapeHtml(chem.personA.name)} 的個人元素卡</h4>
+                </div>
+                <span class="px-2.5 py-1 rounded-md bg-white/10 text-xs font-mono text-stone-200">READY</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                ${dimRows.map(r => `
+                  <div class="bg-white/5 rounded-lg p-3 space-y-1.5 border border-white/10">
+                    <div class="flex justify-between text-xs">
+                      <span class="text-stone-300">${r.label}</span>
+                      <span class="font-mono font-bold text-amber-300">${r.val}%</span>
+                    </div>
+                    <div class="w-full h-1.5 rounded-full bg-white/15 overflow-hidden">
+                      <div class="h-full bg-amber-400 rounded-full" style="width: ${r.val}%"></div>
+                    </div>
+                    <div class="flex justify-between text-[10px] text-stone-400">
+                      <span>${r.left}</span><span>${r.right}</span>
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+
+            <!-- 邀請連結區塊 -->
+            <div class="p-4 rounded-xl bg-[#FAF8F5] border border-stone-200 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-stone-800">你的專屬邀請連結（傳給好友／曖昧對象）</span>
+                <span class="text-[10px] text-emerald-700 font-medium">對方免登入即可測</span>
+              </div>
+              <div class="flex gap-2">
+                <input id="chem-invite-url-input" type="text" readonly value="${escapeHtml(chem.inviteUrl)}"
+                  class="flex-1 px-3 py-2 rounded-lg bg-white border border-stone-200 text-xs font-mono text-stone-700 focus:outline-none" />
+                <button id="btn-copy-chem-link" class="px-4 py-2 rounded-lg bg-stone-900 hover:bg-stone-800 text-xs font-medium text-[#FAF8F5] shrink-0 transition">
+                  複製連結
+                </button>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <span class="text-[11px] text-stone-500">對方在旁邊？也可以直接同機換人接力測！</span>
+                <button id="btn-chem-same-device" class="text-xs px-3 py-1.5 rounded-lg bg-white hover:bg-stone-100 border border-stone-300 text-stone-800 font-medium transition">
+                  同機換對方接力測 →
+                </button>
+              </div>
+            </div>
+
+            <!-- 誰測了我的連結：即時化學反應排行榜 -->
+            <div class="p-4 rounded-xl bg-white border border-stone-200 space-y-3">
+              <div class="flex items-center justify-between">
+                <h5 class="font-serif text-sm font-bold text-stone-900">誰測了我的連結（化學反應排行榜）</h5>
+                <span class="text-[11px] font-mono text-stone-500">${chem.matches.length} 人已測</span>
+              </div>
+              <div id="chem-leaderboard-list" class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                ${chem.matches.length === 0 ? `
+                  <div class="text-center py-6 text-xs text-stone-400 bg-[#FAF8F5] rounded-lg border border-stone-100">
+                    還沒有人點擊你的連結喔！快把連結貼到 IG 限動、Threads 或 LINE 群組吧。
+                  </div>
+                ` : chem.matches.map((m, i) => `
+                  <div class="p-3 rounded-lg bg-[#FAF8F5] border border-stone-200/80 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="w-6 h-6 rounded-full ${i === 0 ? "bg-amber-600 text-white" : "bg-stone-200 text-stone-700"} text-xs font-mono font-bold flex items-center justify-center shrink-0">${i + 1}</span>
+                      <div class="min-w-0">
+                        <div class="text-xs font-bold text-stone-900 truncate">${escapeHtml(m.nameB)}</div>
+                        <div class="text-[11px] text-stone-500 truncate">${escapeHtml(m.reactionName)} · ${formatTime(m.createdAt)}</div>
+                      </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <div class="text-xs font-mono font-bold text-rose-700">默契 ${m.chemistry}%</div>
+                      <div class="text-[10px] text-stone-500">嘴砲 ${m.roast}% / 冷戰 ${m.coldWar}%</div>
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        `;
+
+        document.getElementById("btn-copy-chem-link").addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(chem.inviteUrl);
+            showToast("專屬邀請連結已複製！快傳給對方吧", "success");
+          } catch {
+            const inp = document.getElementById("chem-invite-url-input");
+            inp.select();
+            document.execCommand("copy");
+            showToast("已選取並複製連結！", "success");
+          }
+        });
+
+        document.getElementById("btn-chem-same-device").addEventListener("click", () => {
+          chem.role = "B";
+          chem.phase = "intro";
+          renderChemistryEngine(quiz, stage);
+        });
+        return;
+      }
+
+      // 階段 4：B 端完成 → 雙人合體報告 ＋ 9:16 限動分享卡預覽與下載
+      if (chem.phase === "result" && chem.lastResult) {
+        const { outcome, prophecy, metrics } = chem.lastResult;
+        const nameA = chem.personA.name;
+        const nameB = chem.personB.name;
+
+        stage.innerHTML = `
+          <div class="space-y-5 animate-reveal">
+            <!-- 報告核心卡 -->
+            <div class="p-6 rounded-2xl bg-[#0B0D14] text-slate-100 space-y-5 border border-stone-800 shadow-lg">
+              <div class="text-center space-y-2">
+                <div class="inline-block px-3 py-1 rounded-full text-[10px] font-mono tracking-widest bg-white/10 text-slate-300 border border-white/15">
+                  ${escapeHtml(nameA)} × ${escapeHtml(nameB)} 的化學反應報告
+                </div>
+                <h4 class="font-serif text-3xl sm:text-4xl font-bold tracking-wide" style="color: ${outcome.accentStart}">
+                  ${escapeHtml(outcome.label)}
+                </h4>
+                <p class="text-xs sm:text-sm text-slate-300">${escapeHtml(outcome.tagline)}</p>
+              </div>
+
+              <!-- 4 大數據條 -->
+              <div class="space-y-3 bg-white/5 rounded-xl p-4 border border-white/10">
+                <div class="space-y-1">
+                  <div class="flex justify-between text-xs"><span class="text-slate-300">心動／默契指數</span><span class="font-mono font-bold">${metrics.chemistry}%</span></div>
+                  <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+                    <div class="h-full rounded-full" style="width: ${metrics.chemistry}%; background: linear-gradient(90deg, ${outcome.accentStart}, ${outcome.accentEnd});"></div>
+                  </div>
+                </div>
+                <div class="space-y-1">
+                  <div class="flex justify-between text-xs"><span class="text-slate-300">互相傷害（嘴砲）指數</span><span class="font-mono font-bold">${metrics.roast}%</span></div>
+                  <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+                    <div class="h-full rounded-full bg-gradient-to-r from-amber-500 to-red-500" style="width: ${metrics.roast}%"></div>
+                  </div>
+                </div>
+                <div class="space-y-1">
+                  <div class="flex justify-between text-xs"><span class="text-slate-300">冷戰／內耗風險</span><span class="font-mono font-bold">${metrics.coldWar}%</span></div>
+                  <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+                    <div class="h-full rounded-full bg-gradient-to-r from-violet-500 to-pink-500" style="width: ${metrics.coldWar}%"></div>
+                  </div>
+                </div>
+                <div class="space-y-1 pt-1">
+                  <div class="flex justify-between text-[11px] text-slate-300">
+                    <span>主導權：${escapeHtml(nameA)} ${metrics.ratioA}%</span>
+                    <span>${metrics.ratioB}% ${escapeHtml(nameB)}</span>
+                  </div>
+                  <div class="w-full h-2 rounded-full overflow-hidden flex gap-0.5">
+                    <div class="h-full rounded-l-full" style="width: ${metrics.ratioA}%; background: ${outcome.accentStart};"></div>
+                    <div class="h-full rounded-r-full bg-sky-400" style="width: ${metrics.ratioB}%;"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 相處剖析 -->
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                ${escapeHtml(outcome.desc)}
+              </p>
+
+              <!-- 毒舌預言 -->
+              <div class="p-4 rounded-xl space-y-1.5 border" style="background: ${hexToRgba(outcome.accentStart, 0.1)}; border-color: ${hexToRgba(outcome.accentStart, 0.35)};">
+                <div class="text-xs font-bold" style="color: ${outcome.accentStart}">🧪 毒舌預言</div>
+                <p class="text-xs sm:text-sm text-white leading-relaxed">「${escapeHtml(prophecy)}」</p>
+              </div>
+            </div>
+
+            <!-- 9:16 IG 限動結果圖預覽與一鍵下載 -->
+            <div class="p-5 rounded-2xl bg-[#FAF8F5] border border-stone-200 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h5 class="font-serif text-sm font-bold text-stone-900">9:16 IG 限動／Threads 結果分享卡</h5>
+                  <p class="text-[11px] text-stone-500">點擊下方按鈕下載 PNG，或於手機上直接長按圖片儲存</p>
+                </div>
+                <button id="btn-download-chem-card" class="px-4 py-2 rounded-lg bg-stone-900 hover:bg-stone-800 text-xs font-medium text-[#FAF8F5] transition">
+                  下載 9:16 結果圖
+                </button>
+              </div>
+
+              <div class="flex justify-center">
+                <img id="chem-card-preview-img" src="${chem.lastCardDataUrl}" alt="雙人化學反應 9:16 結果卡片"
+                  class="w-56 sm:w-64 rounded-xl border border-stone-300 shadow-md" />
+              </div>
+
+              <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                <button id="btn-chem-create-mine" class="px-4 py-2 rounded-lg bg-amber-800 hover:bg-amber-900 text-xs font-medium text-white transition">
+                  換我發起測驗，生成我的專屬連結
+                </button>
+                <a href="#comment-form" class="px-4 py-2 rounded-lg bg-white hover:bg-stone-100 border border-stone-200 text-xs font-medium text-stone-700 transition">
+                  留下匿名評論
+                </a>
+              </div>
+            </div>
+          </div>
+        `;
+
+        document.getElementById("btn-download-chem-card").addEventListener("click", () => {
+          if (!chem.lastCardDataUrl) return;
+          const a = document.createElement("a");
+          a.download = `chemistry-${nameA}x${nameB}.png`;
+          a.href = chem.lastCardDataUrl;
+          a.click();
+          showToast("已開始下載 9:16 結果分享圖！", "success");
+        });
+
+        document.getElementById("btn-chem-create-mine").addEventListener("click", () => {
+          safeClearUrlParams();
+          openQuizDetail(quiz.id, { forceFresh: true });
+        });
+      }
+    }
+
+    async function finalizeChemPersonA(personA, quiz, stage) {
+      const chem = state.chem;
+      chem.personA = personA;
+      chem.matches = [];
+
+      const b64 = encodePayloadBase64({ n: personA.name, s: personA.scores });
+      const baseUrl = getShareBaseUrl();
+      let sessionId = null;
+
+      if (isFirebaseReady && db) {
+        try {
+          const newRef = push(ref(db, "soul_deck/chemistry_sessions"));
+          sessionId = newRef.key;
+          await set(newRef, {
+            personA,
+            createdAt: Date.now()
+          });
+        } catch (err) {
+          console.warn("建立 Firebase 化學反應 session 失敗，降級使用 Base64 連結:", err);
+          sessionId = null;
+        }
+      }
+
+      chem.sessionId = sessionId;
+      chem.inviteUrl = sessionId
+        ? `${baseUrl}?chem=${encodeURIComponent(sessionId)}&p=${encodeURIComponent(b64)}`
+        : `${baseUrl}?p=${encodeURIComponent(b64)}`;
+
+      try {
+        localStorage.setItem("souldeck_my_chem_session", JSON.stringify({
+          sessionId: chem.sessionId,
+          personA: chem.personA,
+          inviteUrl: chem.inviteUrl
+        }));
+      } catch {}
+
+      if (sessionId) {
+        subscribeChemMatches(sessionId, quiz, stage);
+      }
+
+      chem.phase = "a_done";
+      showToast("你的專屬邀請連結已生成！", "success");
+      renderChemistryEngine(quiz, stage);
+    }
+
+    function subscribeChemMatches(sessionId, quiz, stage) {
+      if (!isFirebaseReady || !db || !sessionId) return;
+      if (state.chem.matchesUnsub) state.chem.matchesUnsub();
+
+      const matchesRef = ref(db, `soul_deck/chemistry_sessions/${sessionId}/matches`);
+      state.chem.matchesUnsub = onValue(matchesRef, (snap) => {
+        const val = snap.val() || {};
+        state.chem.matches = Object.values(val).sort((a, b) => (b.chemistry || 0) - (a.chemistry || 0));
+        if (state.activeQuizId === quiz.id && state.chem.phase === "a_done") {
+          renderChemistryEngine(quiz, stage);
+        }
+      }, (err) => {
+        console.warn("監聽化學反應排行榜失敗:", err.message);
+      });
+    }
+
+    async function finalizeChemPersonB(personB, quiz, stage) {
+      const chem = state.chem;
+      chem.personB = personB;
+
+      const result = computeChemistryMatch(chem.personA, chem.personB);
+      chem.lastResult = result;
+
+      chem.lastCardDataUrl = await renderChemistryCardToDataUrl({
+        nameA: chem.personA.name,
+        nameB: chem.personB.name,
+        reactionName: result.outcome.label,
+        tagline: result.outcome.tagline,
+        prophecy: result.prophecy,
+        chemistry: result.metrics.chemistry,
+        roast: result.metrics.roast,
+        coldWar: result.metrics.coldWar,
+        ratioA: result.metrics.ratioA,
+        ratioB: result.metrics.ratioB,
+        accentStart: result.outcome.accentStart,
+        accentEnd: result.outcome.accentEnd
+      });
+
+      if (isFirebaseReady && db && chem.sessionId) {
+        try {
+          await push(ref(db, `soul_deck/chemistry_sessions/${chem.sessionId}/matches`), {
+            nameB: chem.personB.name,
+            reactionKey: result.outcome.key,
+            reactionName: result.outcome.label,
+            chemistry: result.metrics.chemistry,
+            roast: result.metrics.roast,
+            coldWar: result.metrics.coldWar,
+            createdAt: Date.now()
+          });
+        } catch (err) {
+          console.warn("寫入對方排行榜失敗:", err.message);
+        }
+      }
+
+      await recordQuizResult(
+        quiz,
+        result.outcome,
+        `${chem.personA.name} × ${chem.personB.name} 測出【${result.outcome.label}】（默契 ${result.metrics.chemistry}%）`
+      );
+
+      chem.phase = "result";
+      renderChemistryEngine(quiz, stage);
+    }
+
+    // --- 引擎 A：塔羅牌 3D 翻牌占卜 ---
+    function renderTarotEngine(quiz, stage) {
+      const outcomes = quiz.outcomes || [];
+      const shuffled = [...outcomes].sort(() => Math.random() - 0.5);
+
+      stage.innerHTML = `
+        <div class="space-y-6 text-center animate-fade-in">
+          <p class="text-sm text-stone-700 bg-[#FAF8F5] border border-stone-200 rounded-xl px-4 py-3 leading-relaxed">
+            ${escapeHtml(quiz.question)}
+          </p>
+
+          <div class="flex items-center justify-center gap-3 sm:gap-4 flex-wrap py-4">
+            ${shuffled.map((item, idx) => `
+              <button data-tarot-slot="${idx}" class="tarot-scene w-24 h-36 sm:w-28 sm:h-40 focus:outline-none group">
+                <div class="tarot-card-inner rounded-xl shadow-sm">
+                  <div class="tarot-face rounded-xl bg-[#FAF8F5] border border-stone-300 group-hover:border-amber-700 group-hover:shadow-md transition-all duration-300 flex flex-col items-center justify-between p-2.5">
+                    <div class="w-full h-full border border-amber-700/40 rounded-lg flex flex-col items-center justify-center gap-2 relative">
+                      <svg class="w-9 h-9 text-amber-800/80 group-hover:scale-105 transition-transform" fill="none" viewBox="0 0 36 36" stroke="currentColor" stroke-width="1.2">
+                        <circle cx="18" cy="18" r="12" />
+                        <polygon points="18,6 28,24 8,24" />
+                        <polygon points="18,30 28,12 8,12" />
+                      </svg>
+                      <span class="text-[9px] font-mono text-stone-500 tracking-widest">NO. 0${idx + 1}</span>
+                    </div>
+                  </div>
+                  <div class="tarot-face tarot-face-front rounded-xl ${item.color || 'bg-stone-900'} border border-stone-700 flex flex-col items-center justify-center gap-2 p-2.5 text-[#FAF8F5] shadow-md">
+                    <span class="font-serif text-lg tracking-wider text-amber-200">${item.symbol || "✦"}</span>
+                    <div class="w-6 h-px bg-stone-500"></div>
+                    <span class="font-serif text-[11px] font-bold leading-snug">${escapeHtml(item.label)}</span>
+                  </div>
+                </div>
+              </button>
+            `).join("")}
+          </div>
+
+          <p class="text-xs text-stone-500">點擊任一張牌卡，翻開屬於你的指引</p>
+        </div>
+      `;
+
+      stage.querySelectorAll("[data-tarot-slot]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (state.tarotDrawn) return;
+          state.tarotDrawn = true;
+          const slotIdx = Number(btn.getAttribute("data-tarot-slot"));
+          const chosen = shuffled[slotIdx];
+
+          const inner = btn.querySelector(".tarot-card-inner");
+          if (inner) inner.classList.add("is-flipped");
+
+          setTimeout(() => {
+            renderOutcomeCard(quiz, chosen, stage);
+            recordQuizResult(quiz, chosen);
+          }, 820);
+        });
+      });
+    }
+
+    // --- 引擎 B：第一眼看到什麼（SVG 版畫圖騰） ---
+    function renderFirstGlanceEngine(quiz, stage) {
+      stage.innerHTML = `
+        <div class="space-y-5 animate-fade-in">
+          <p class="text-sm text-stone-700 bg-[#FAF8F5] border border-stone-200 rounded-xl px-4 py-3 text-center leading-relaxed">
+            ${escapeHtml(quiz.question)}
+          </p>
+
+          <div class="flex justify-center py-1">
+            <div class="w-60 h-60 sm:w-64 sm:h-64 rounded-xl bg-[#FAF8F5] border border-stone-200 flex items-center justify-center relative overflow-hidden">
+              <svg viewBox="0 0 260 260" class="w-full h-full">
+                <rect x="14" y="14" width="232" height="232" rx="8" fill="none" stroke="#D6CEC2" stroke-width="1" stroke-dasharray="3 3" />
+                <path d="M130,58 C95,33 38,54 47,104 C54,140 89,146 104,166 C79,176 64,206 94,216 C115,222 125,191 130,176 C135,191 145,222 166,216 C196,206 181,176 156,166 C171,146 206,140 213,104 C222,54 165,33 130,58 Z"
+                      fill="rgba(28, 25, 23, 0.05)" stroke="#292524" stroke-width="1.6" />
+                <path d="M74,130 Q130,84 186,130 Q130,176 74,130 Z" fill="rgba(180, 83, 9, 0.08)" stroke="#9A3412" stroke-width="1.6" />
+                <circle cx="130" cy="130" r="17" fill="#FAF8F5" stroke="#292524" stroke-width="1.8" />
+                <circle cx="130" cy="130" r="5" fill="#9A3412" />
+                <path d="M108,196 L152,196 L139,165 L121,165 Z" fill="rgba(68, 64, 60, 0.08)" stroke="#57534E" stroke-width="1.4" />
+              </svg>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${(quiz.outcomes || []).map((opt, i) => `
+              <button data-glance-key="${opt.key}" class="glance-choice-btn p-3.5 rounded-xl bg-white hover:bg-[#FAF8F5] border border-stone-200 hover:border-stone-400 active:scale-[0.99] text-left flex items-center gap-3 transition">
+                <span class="w-7 h-7 rounded-md bg-stone-100 text-stone-700 font-mono text-xs font-semibold flex items-center justify-center shrink-0">0${i + 1}</span>
+                <div>
+                  <div class="text-sm font-semibold text-stone-900">${escapeHtml(opt.label)}</div>
+                  <div class="text-[11px] text-stone-500">點選查看解析</div>
+                </div>
+              </button>
+            `).join("")}
+          </div>
+        </div>
+      `;
+
+      stage.querySelectorAll(".glance-choice-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const key = btn.getAttribute("data-glance-key");
+          const chosen = quiz.outcomes.find(o => o.key === key);
+          if (chosen) {
+            renderOutcomeCard(quiz, chosen, stage);
+            recordQuizResult(quiz, chosen);
+          }
+        });
+      });
+    }
+
+    // --- 引擎 C：心靈測驗 ---
+    function renderQuizEngine(quiz, stage) {
+      if (quiz.steps && quiz.steps.length > 0) {
+        const step = quiz.steps[state.quizStepIndex];
+        const progress = Math.round((state.quizStepIndex / quiz.steps.length) * 100);
+
+        stage.innerHTML = `
+          <div class="space-y-5 animate-fade-in">
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs text-stone-500">
+                <span>作答進度</span>
+                <span class="font-mono">${state.quizStepIndex + 1} / ${quiz.steps.length}</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-stone-200 overflow-hidden">
+                <div class="h-full bg-stone-800 transition-all duration-500 rounded-full" style="width: ${progress}%"></div>
+              </div>
+            </div>
+
+            <div class="p-5 rounded-xl bg-[#FAF8F5] border border-stone-200 font-serif text-base sm:text-lg font-bold text-stone-900 leading-relaxed text-center">
+              ${escapeHtml(step.q)}
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <button id="quiz-opt-a" class="p-4 rounded-xl bg-white hover:bg-[#FAF8F5] border border-stone-200 hover:border-stone-500 active:scale-[0.99] text-left transition space-y-1.5">
+                <span class="text-[11px] font-mono font-semibold text-amber-800">OPTION A</span>
+                <div class="text-sm font-medium text-stone-800 leading-snug">${escapeHtml(step.optA.text)}</div>
+              </button>
+              <button id="quiz-opt-b" class="p-4 rounded-xl bg-white hover:bg-[#FAF8F5] border border-stone-200 hover:border-stone-500 active:scale-[0.99] text-left transition space-y-1.5">
+                <span class="text-[11px] font-mono font-semibold text-stone-500">OPTION B</span>
+                <div class="text-sm font-medium text-stone-800 leading-snug">${escapeHtml(step.optB.text)}</div>
+              </button>
+            </div>
+          </div>
+        `;
+
+        const chooseOption = (scoreKey) => {
+          state.quizScores[scoreKey] = (state.quizScores[scoreKey] || 0) + 1;
+          state.quizStepIndex++;
+          if (state.quizStepIndex < quiz.steps.length) {
+            renderQuizEngine(quiz, stage);
+          } else {
+            let bestKey = quiz.outcomes[0].key;
+            let maxVal = -1;
+            quiz.outcomes.forEach(o => {
+              const s = state.quizScores[o.key] || 0;
+              if (s > maxVal) {
+                maxVal = s;
+                bestKey = o.key;
+              }
+            });
+            const chosen = quiz.outcomes.find(o => o.key === bestKey) || quiz.outcomes[0];
+            renderOutcomeCard(quiz, chosen, stage);
+            recordQuizResult(quiz, chosen);
+          }
+        };
+
+        document.getElementById("quiz-opt-a").addEventListener("click", () => chooseOption(step.optA.scoreKey));
+        document.getElementById("quiz-opt-b").addEventListener("click", () => chooseOption(step.optB.scoreKey));
+        return;
+      }
+
+      stage.innerHTML = `
+        <div class="space-y-5 animate-fade-in">
+          <div class="p-5 rounded-xl bg-[#FAF8F5] border border-stone-200 font-serif text-base sm:text-lg font-bold text-stone-900 text-center leading-relaxed">
+            ${escapeHtml(quiz.question)}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${(quiz.outcomes || []).map((opt, idx) => `
+              <button data-custom-opt="${opt.key}" class="custom-quiz-opt p-4 rounded-xl bg-white hover:bg-[#FAF8F5] border border-stone-200 hover:border-stone-500 active:scale-[0.99] text-left transition flex items-center gap-3">
+                <span class="w-7 h-7 rounded-md bg-stone-100 text-stone-700 flex items-center justify-center font-mono font-semibold text-xs shrink-0">0${idx + 1}</span>
+                <span class="text-sm font-medium text-stone-800">${escapeHtml(opt.label)}</span>
+              </button>
+            `).join("")}
+          </div>
+        </div>
+      `;
+
+      stage.querySelectorAll(".custom-quiz-opt").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const key = btn.getAttribute("data-custom-opt");
+          const chosen = quiz.outcomes.find(o => o.key === key);
+          if (chosen) {
+            renderOutcomeCard(quiz, chosen, stage);
+            recordQuizResult(quiz, chosen);
+          }
+        });
+      });
+    }
+
+    function renderOutcomeCard(quiz, outcome, stage) {
+      const badgeBg = outcome.color || "bg-stone-900";
+      stage.innerHTML = `
+        <div class="text-center space-y-5 py-2 animate-reveal">
+          <div class="inline-flex items-center justify-center w-16 h-16 rounded-xl ${badgeBg} text-[#FAF8F5] font-serif text-xl font-bold mx-auto">
+            ${outcome.symbol || "✦"}
+          </div>
+          <div class="space-y-1.5">
+            <span class="text-[11px] font-mono uppercase tracking-widest text-amber-800 font-semibold">YOUR RESULT</span>
+            <h4 class="font-serif text-2xl sm:text-3xl font-bold text-stone-900">${escapeHtml(outcome.label)}</h4>
+          </div>
+          <p class="text-sm sm:text-[15px] text-stone-700 leading-relaxed max-w-lg mx-auto bg-[#FAF8F5] p-5 rounded-xl border border-stone-200 text-left">
+            ${escapeHtml(outcome.desc)}
+          </p>
+          <div class="flex items-center justify-center gap-3 pt-2">
+            <button id="btn-play-again-inline" class="px-4 py-2 rounded-lg bg-white hover:bg-stone-100 border border-stone-200 text-xs sm:text-sm font-medium text-stone-700 transition">
+              重新體驗
+            </button>
+            <a href="#comment-form" class="px-4 py-2 rounded-lg bg-stone-900 hover:bg-stone-800 text-xs sm:text-sm font-medium text-[#FAF8F5] transition">
+              寫下匿名評論
+            </a>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("btn-play-again-inline").addEventListener("click", () => {
+        openQuizDetail(quiz.id);
+      });
+    }
+
+    // =========================================================================
+    // 10. Realtime Database 即時統計長條圖 & 匿名評論列表渲染
+    // =========================================================================
+    function renderRealtimeStats(quizId) {
+      const container = document.getElementById("realtime-stats-container");
+      const quiz = getQuizById(quizId);
+      if (!quiz) return;
+
+      const statData = state.stats[quizId] || { totalPlays: 0, outcomes: {} };
+      const total = statData.totalPlays || 0;
+      const outcomeCounts = statData.outcomes || {};
+
+      container.innerHTML = (quiz.outcomes || []).map(item => {
+        const count = outcomeCounts[item.key] || 0;
+        const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+        const barColor = item.color || "bg-stone-800";
+
+        return `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs sm:text-sm">
+              <span class="font-medium text-stone-800">
+                ${escapeHtml(item.label)}
+              </span>
+              <span class="text-stone-500 font-mono text-xs">
+                ${count} 人 <strong class="text-stone-900">(${pct}%)</strong>
+              </span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-stone-100 overflow-hidden border border-stone-200/80">
+              <div class="bar-fill h-full rounded-full ${barColor}" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderComments(quizId) {
+      const listEl = document.getElementById("comments-list");
+      const map = state.comments[quizId] || {};
+      const entries = Object.entries(map)
+        .map(([cid, data]) => ({ cid, ...data }))
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      if (entries.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-8 text-xs sm:text-sm text-stone-400 bg-[#FAF8F5] rounded-xl border border-stone-200/80">
+            目前尚無匿名留言，歡迎寫下你的第一則感想。
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = entries.map(c => `
+        <div class="p-4 rounded-xl bg-[#FAF8F5] border border-stone-200/90 flex items-start justify-between gap-3 hover:bg-white transition animate-fade-in">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-stone-800">${escapeHtml(c.nickname)}</span>
+              <span class="text-[11px] font-mono text-stone-400">${formatTime(c.createdAt)}</span>
+            </div>
+            <p class="text-sm text-stone-700 leading-relaxed">${escapeHtml(c.text)}</p>
+          </div>
+          ${state.isCreator ? `
+            <button data-del-comment="${c.cid}" class="text-[11px] px-2.5 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 shrink-0 transition">
+              刪除
+            </button>
+          ` : ''}
+        </div>
+      `).join("");
+
+      if (state.isCreator) {
+        listEl.querySelectorAll("[data-del-comment]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const cid = btn.getAttribute("data-del-comment");
+            showConfirmModal("刪除匿名留言", "確定要永久刪除此則留言嗎？", async () => {
+              try {
+                if (isFirebaseReady && db) {
+                  await remove(ref(db, `soul_deck/comments/${quizId}/${cid}`));
+                  showToast("已成功刪除該則留言", "success");
+                }
+              } catch (err) {
+                showToast("刪除失敗，請檢查資料庫寫入權限。", "error");
+              }
+            });
+          });
+        });
+      }
+    }
+
+    document.getElementById("comment-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!state.activeQuizId) return;
+      const nickInput = document.getElementById("comment-nickname");
+      const textInput = document.getElementById("comment-text");
+      if (!textInput.value.trim()) return;
+
+      await submitAnonymousComment(state.activeQuizId, nickInput.value, textInput.value);
+      textInput.value = "";
+    });
+
+    // =========================================================================
+    // 11. 創作者登入與專屬工作台管理
+    // =========================================================================
+    const loginModal = document.getElementById("modal-creator-login");
+    const creatorBtnLabel = document.getElementById("creator-btn-label");
+
+    function openLoginModal() {
+      loginModal.classList.remove("hidden");
+      loginModal.classList.add("flex");
+      document.getElementById("creator-passcode-input").focus();
+    }
+
+    function closeLoginModal() {
+      loginModal.classList.add("hidden");
+      loginModal.classList.remove("flex");
+      document.getElementById("creator-passcode-input").value = "";
+    }
+
+    document.getElementById("btn-creator-open").addEventListener("click", () => {
+      if (state.isCreator) {
+        renderCreatorManageList();
+        switchView("creator");
+      } else {
+        openLoginModal();
+      }
+    });
+
+    document.getElementById("btn-close-login-modal").addEventListener("click", closeLoginModal);
+
+    document.getElementById("creator-login-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("creator-passcode-input").value.trim();
+      if (input === CREATOR_PASSCODE) {
+        state.isCreator = true;
+        creatorBtnLabel.textContent = "創作者工作台";
+        closeLoginModal();
+        renderCreatorManageList();
+        switchView("creator");
+        showToast("驗證成功！歡迎進入創作者專屬工作台。", "success");
+      } else {
+        showToast("創作者密碼錯誤，請重新確認。", "error");
+      }
+    });
+
+    document.getElementById("btn-creator-logout").addEventListener("click", () => {
+      state.isCreator = false;
+      creatorBtnLabel.textContent = "創作者登入";
+      switchView("gallery");
+      showToast("已安全登出創作者身分", "info");
+    });
+
+    document.getElementById("btn-creator-back").addEventListener("click", () => switchView("gallery"));
+
+    document.getElementById("creator-quiz-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = document.getElementById("cq-title").value.trim();
+      const type = document.getElementById("cq-type").value;
+      const intro = document.getElementById("cq-intro").value.trim();
+      const question = document.getElementById("cq-question").value.trim();
+
+      const labelEls = document.querySelectorAll(".cq-opt-label");
+      const descEls = document.querySelectorAll(".cq-opt-desc");
+      const colors = ["bg-stone-800", "bg-amber-800", "bg-slate-800", "bg-emerald-900"];
+      const symbols = ["I", "II", "III", "IV"];
+
+      const outcomes = [];
+      for (let i = 0; i < labelEls.length; i++) {
+        const l = labelEls[i].value.trim();
+        const d = descEls[i].value.trim();
+        if (l && d) {
+          outcomes.push({
+            key: `opt_${i + 1}`,
+            label: l,
+            desc: d,
+            symbol: symbols[i % symbols.length],
+            color: colors[i % colors.length]
+          });
+        }
+      }
+
+      if (outcomes.length < 2) {
+        showToast("請至少填寫 2 組完整的選項名稱與心靈解析！", "warn");
+        return;
+      }
+
+      const newQuiz = { title, type, intro, question, outcomes, createdAt: Date.now() };
+
+      try {
+        if (isFirebaseReady && db) {
+          await push(ref(db, "soul_deck/quizzes"), newQuiz);
+          showToast(`已成功發布新測驗「${title}」！`, "success");
+        } else {
+          state.customQuizzes.unshift({ id: "local_" + Date.now(), isBuiltIn: false, ...newQuiz });
+          updateGlobalStatsUI();
+          renderGallery();
+          renderCreatorManageList();
+          showToast("已於本機離線模式建立測驗", "info");
+        }
+        e.target.reset();
+      } catch (err) {
+        console.error("發布測驗失敗:", err);
+        showToast("發布失敗，請檢查 Firebase Realtime Database 寫入規則。", "error");
+      }
+    });
+
+    function renderCreatorManageList() {
+      const container = document.getElementById("creator-manage-list");
+      const all = getAllQuizzes();
+
+      container.innerHTML = all.map(q => {
+        const plays = state.stats[q.id]?.totalPlays || 0;
+        const cCount = Object.keys(state.comments[q.id] || {}).length;
+        const meta = getCategoryMeta(q.type);
+
+        return `
+          <div class="p-4 rounded-xl bg-[#FAF8F5] border border-stone-200 hover:bg-white transition space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[10px] px-2 py-0.5 rounded font-medium border ${meta.badgeClass}">${meta.label}</span>
+                <h4 class="font-serif text-sm font-bold text-stone-900 mt-1.5">${escapeHtml(q.title)}</h4>
+              </div>
+              <div class="text-right text-[11px] font-mono text-stone-600 shrink-0">
+                <div>${plays} 人次</div>
+                <div class="text-amber-800">${cCount} 留言</div>
+              </div>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-1">
+              <button data-mgr-view="${q.id}" class="text-[11px] px-2.5 py-1 rounded bg-white hover:bg-stone-100 border border-stone-200 text-stone-700 font-medium transition">
+                檢視
+              </button>
+              <button data-mgr-reset="${q.id}" class="text-[11px] px-2.5 py-1 rounded bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-medium transition">
+                重置統計
+              </button>
+              ${!q.isBuiltIn ? `
+                <button data-mgr-delete="${q.id}" class="text-[11px] px-2.5 py-1 rounded bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-medium transition">
+                  刪除
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      container.querySelectorAll("[data-mgr-view]").forEach(btn => {
+        btn.addEventListener("click", () => openQuizDetail(btn.getAttribute("data-mgr-view")));
+      });
+
+      container.querySelectorAll("[data-mgr-reset]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const qid = btn.getAttribute("data-mgr-reset");
+          showConfirmModal("重置即時統計", "確定要將此測驗的參與人次與分布比例歸零嗎？", async () => {
+            try {
+              if (isFirebaseReady && db) {
+                await remove(ref(db, `soul_deck/stats/${qid}`));
+                showToast("已重置該測驗的即時統計數據！", "success");
+              }
+            } catch (err) {
+              showToast("重置失敗，請檢查資料庫寫入權限。", "error");
+            }
+          });
+        });
+      });
+
+      container.querySelectorAll("[data-mgr-delete]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const qid = btn.getAttribute("data-mgr-delete");
+          showConfirmModal("刪除自訂測驗", "確定要永久刪除此測驗與相關統計、評論資料嗎？", async () => {
+            try {
+              if (isFirebaseReady && db) {
+                await remove(ref(db, `soul_deck/quizzes/${qid}`));
+                await remove(ref(db, `soul_deck/stats/${qid}`));
+                await remove(ref(db, `soul_deck/comments/${qid}`));
+                showToast("已成功刪除自訂測驗。", "success");
+              }
+            } catch (err) {
+              showToast("刪除失敗，請檢查資料庫寫入權限。", "error");
+            }
+          });
+        });
+      });
+    }
+
+    // =========================================================================
+    // 12. 網址邀請參數解析（B 端點開連結直接進入雙人化學反應測試）
+    // =========================================================================
+    async function checkIncomingChemistryInvite() {
+      const params = new URLSearchParams(window.location.search);
+      const chemSessionId = params.get("chem");
+      const b64Payload = params.get("p");
+      if (!chemSessionId && !b64Payload) return;
+
+      let personA = null;
+
+      if (chemSessionId && isFirebaseReady && db) {
+        try {
+          const snap = await get(ref(db, `soul_deck/chemistry_sessions/${chemSessionId}/personA`));
+          if (snap.exists()) {
+            personA = snap.val();
+          }
+        } catch (err) {
+          console.warn("讀取 Firebase 邀請資料失敗，改用備援參數:", err.message);
+        }
+      }
+
+      if (!personA && b64Payload) {
+        const decoded = decodePayloadBase64(b64Payload);
+        if (decoded?.n && decoded?.s) {
+          personA = { name: decoded.n, scores: decoded.s };
+        }
+      }
+
+      if (personA) {
+        resetChemState(false);
+        state.chem.role = "B";
+        state.chem.sessionId = chemSessionId || null;
+        state.chem.personA = personA;
+        state.chem.phase = "intro";
+        openQuizDetail("builtin-chemistry-01", { preserveChemState: true });
+      }
+    }
+
+    // =========================================================================
+    // 13. 導覽事件綁定與應用程式啟動
+    // =========================================================================
+    document.getElementById("btn-home-logo").addEventListener("click", () => {
+      state.activeQuizId = null;
+      switchView("gallery");
+    });
+
+    document.getElementById("btn-back-gallery").addEventListener("click", () => {
+      state.activeQuizId = null;
+      switchView("gallery");
+    });
+
+    document.getElementById("btn-reset-play").addEventListener("click", () => {
+      if (state.activeQuizId) {
+        if (state.activeQuizId === "builtin-chemistry-01") {
+          safeClearUrlParams();
+        }
+        openQuizDetail(state.activeQuizId, { forceFresh: true });
+      }
+    });
+
+    // 啟動初始渲染與 Firebase Realtime Database 監聽
+    updateGlobalStatsUI();
+    renderGallery();
+    initRealtimeListeners();
+    checkIncomingChemistryInvite();
+  </script>
+</body>
+</html>
